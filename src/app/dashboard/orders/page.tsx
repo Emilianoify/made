@@ -1,0 +1,252 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { CheckCircle, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import PageHeader from "@/components/admin/page-header";
+import OrderStatsCards from "@/components/admin/order-stats-cards";
+import api from "@/lib/axios";
+import {
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_COLORS,
+  DEFAULT_PAGE_SIZE,
+} from "@/constants/orders";
+import { ERROR_MESSAGES } from "@/constants/error";
+import type { Order, PaginatedData, OrderStats } from "@/types";
+import type { ApiResponse } from "@/types/api";
+import type { OrderItem } from "@/types/order";
+import type { OrderStatus } from "@/generated/prisma/enums";
+
+export default function OrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [stats, setStats] = useState<OrderStats | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkLoading, setBulkLoading] = useState(false);
+
+  const fetchOrders = useCallback(async () => {
+    try {
+      const res = await api.get<ApiResponse<PaginatedData<Order>>>(
+        `/orders?page=${page}&pageSize=${DEFAULT_PAGE_SIZE}`
+      );
+      if (res.data.success) {
+        setOrders(res.data.data.items);
+        setTotalPages(res.data.data.totalPages);
+        setTotal(res.data.data.total);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [page]);
+
+  const fetchStats = useCallback(async () => {
+    const res = await api.get<ApiResponse<OrderStats>>("/orders/stats");
+    if (res.data.success) {
+      setStats(res.data.data);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOrders();
+    fetchStats();
+  }, [fetchOrders, fetchStats]);
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (selected.size === orders.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(orders.map((o) => o.id)));
+    }
+  }
+
+  async function handleBulkUpdate(status: "ACCEPTED" | "REJECTED") {
+    if (selected.size === 0) return;
+    setBulkLoading(true);
+
+    try {
+      const res = await api.patch<ApiResponse<{ count: number }>>(
+        "/orders/bulk-status",
+        { ids: Array.from(selected), status }
+      );
+      if (res.data.success) {
+        setSelected(new Set());
+        fetchOrders();
+        fetchStats();
+      }
+    } catch {
+      alert(ERROR_MESSAGES.UPDATE_ERROR);
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
+  function formatDate(iso: string): string {
+    return new Date(iso).toLocaleString("es-AR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  function formatItems(items: OrderItem[]): string {
+    return items.map((i) => `${i.qty}x ${i.name}`).join(", ");
+  }
+
+  if (loading) {
+    return <p className="text-muted-foreground">Cargando pedidos...</p>;
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Pedidos"
+        description={`${total} pedidos en total`}
+      />
+
+      <OrderStatsCards stats={stats} />
+
+      {/* Bulk actions */}
+      {selected.size > 0 && (
+        <div className="flex items-center gap-3 mb-4 p-3 bg-card border border-border rounded-lg">
+          <span className="text-sm text-muted-foreground">
+            {selected.size} seleccionado{selected.size > 1 ? "s" : ""}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => handleBulkUpdate("ACCEPTED")}
+            disabled={bulkLoading}
+          >
+            <CheckCircle size={14} data-icon="inline-start" />
+            Aceptar
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => handleBulkUpdate("REJECTED")}
+            disabled={bulkLoading}
+          >
+            <XCircle size={14} data-icon="inline-start" />
+            Rechazar
+          </Button>
+        </div>
+      )}
+
+      <div className="border border-border rounded-lg overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={orders.length > 0 && selected.size === orders.length}
+                  onCheckedChange={toggleSelectAll}
+                />
+              </TableHead>
+              <TableHead className="w-16">#</TableHead>
+              <TableHead>Cliente</TableHead>
+              <TableHead>Productos</TableHead>
+              <TableHead className="text-right">Total</TableHead>
+              <TableHead className="w-28">Estado</TableHead>
+              <TableHead className="w-36">Fecha</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {orders.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                  No hay pedidos.
+                </TableCell>
+              </TableRow>
+            )}
+            {orders.map((order) => (
+              <TableRow key={order.id}>
+                <TableCell>
+                  <Checkbox
+                    checked={selected.has(order.id)}
+                    onCheckedChange={() => toggleSelect(order.id)}
+                  />
+                </TableCell>
+                <TableCell className="font-mono text-sm">
+                  {order.orderNumber}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {order.customerName || "—"}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
+                  {formatItems(order.items)}
+                </TableCell>
+                <TableCell className="text-right font-mono">
+                  ${order.total.toFixed(2)}
+                </TableCell>
+                <TableCell>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                      ORDER_STATUS_COLORS[order.status as OrderStatus]
+                    }`}
+                  >
+                    {ORDER_STATUS_LABELS[order.status as OrderStatus]}
+                  </span>
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {formatDate(order.createdAt)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4">
+          <span className="text-sm text-muted-foreground">
+            Página {page} de {totalPages}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              <ChevronLeft size={14} />
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >
+              Siguiente
+              <ChevronRight size={14} />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
