@@ -32,10 +32,19 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (!data.success) {
-        setError(data.error);
+      if (!res.ok || !data?.success) {
+        // The API's 429 already carries its own Spanish message in the failure
+        // envelope. The fallback only matters when the body is not our envelope
+        // at all — e.g. a rate limit applied by the reverse proxy in front of
+        // the app — which would otherwise read as a generic connection error.
+        setError(
+          data?.error ??
+            (res.status === 429
+              ? ERROR_MESSAGES.TOO_MANY_LOGIN_ATTEMPTS
+              : ERROR_MESSAGES.CONNECTION_ERROR_RETRY)
+        );
         return;
       }
 

@@ -23,6 +23,9 @@
 # misc
 .DS_Store
 *.pem
+.claude
+.codegraph
+.atl
 
 # debug
 npm-debug.log*
@@ -44,6 +47,11 @@ next-env.d.ts
 .claude
 
 # Prisma
-/prisma/migrations
-/prisma/seed.ts
 /src/generated
+# Local AI runtime state
+.atl/
+
+# Uploaded images (development). Production writes to a mounted volume via
+# UPLOAD_DIR, outside the repository entirely.
+/public/uploads/*
+!/public/uploads/.gitkeep

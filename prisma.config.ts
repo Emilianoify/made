@@ -7,7 +7,10 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "prisma/seed.ts",
+    // Must name the runner explicitly. Passing the bare path lets the OS
+    // resolve it by file association, which on Windows maps .ts to a video
+    // format and "succeeds" without ever running the script.
+    seed: "tsx prisma/seed.ts",
   },
   datasource: {
     url: process.env["DATABASE_URL"],

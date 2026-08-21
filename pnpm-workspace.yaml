@@ -1,5 +1,6 @@
 allowBuilds:
   '@prisma/engines': false
+  argon2: true
   esbuild: false
   msw: false
   prisma: false

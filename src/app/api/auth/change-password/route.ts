@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { changePasswordSchema } from "@/schemas/auth";
-import { findAdminById, updatePasswordHash } from "@/lib/db/admin-user";
-import { getAuthUser, verifyPassword, hashPassword } from "@/lib/auth";
+import {
+  findAdminById,
+  updatePasswordAndIncrementTokenVersion,
+} from "@/lib/db/admin-user";
+import { verifyPassword, hashPassword } from "@/lib/auth";
+import { requireAdmin } from "@/lib/api-guard";
+import { RATE_LIMITS } from "@/constants/rate-limit";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse } from "@/types";
 
 export async function POST(request: Request) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  // Tighter than the general admin budget: this endpoint runs an argon2 verify
+  // and an argon2 hash, so it is the second-most expensive route in the app.
+  const guard = await requireAdmin(RATE_LIMITS.CHANGE_PASSWORD);
+  if (!guard.ok) return guard.response;
+  const user = guard.user;
 
   const body = await request.json();
   const parsed = changePasswordSchema.safeParse(body);
@@ -32,15 +35,32 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!verifyPassword(parsed.data.currentPassword, admin.passwordHash)) {
+  const validCurrent = await verifyPassword(
+    parsed.data.currentPassword,
+    admin.passwordHash
+  );
+  if (!validCurrent) {
     return NextResponse.json<ApiResponse<never>>(
       { success: false, error: ERROR_MESSAGES.WRONG_PASSWORD },
       { status: 401 }
     );
   }
 
-  const newHash = hashPassword(parsed.data.newPassword);
-  await updatePasswordHash(user.id, newHash);
+  const samePassword = await verifyPassword(
+    parsed.data.newPassword,
+    admin.passwordHash
+  );
+  if (samePassword) {
+    return NextResponse.json<ApiResponse<never>>(
+      { success: false, error: ERROR_MESSAGES.PASSWORD_SAME },
+      { status: 400 }
+    );
+  }
+
+  const newHash = await hashPassword(parsed.data.newPassword);
+  // Increments tokenVersion, which revokes every access/refresh token
+  // issued before this change.
+  await updatePasswordAndIncrementTokenVersion(user.id, newHash);
 
   return NextResponse.json<ApiResponse<null>>({
     success: true,
