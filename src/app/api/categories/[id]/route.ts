@@ -6,7 +6,7 @@ import {
   updateCategory,
   deleteCategory,
 } from "@/lib/db/category";
-import { getAuthUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/api-guard";
 import { toISOString } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, Category } from "@/types";
@@ -42,13 +42,8 @@ export async function GET(_request: Request, { params }: RouteParams) {
 }
 
 export async function PATCH(request: Request, { params }: RouteParams) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const existing = await findCategoryById(id);
@@ -88,13 +83,8 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteParams) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const existing = await findCategoryById(id);

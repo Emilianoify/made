@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
 import { bulkUpdateOrderStatusSchema } from "@/schemas/order";
 import { bulkUpdateOrderStatus } from "@/lib/db/order";
-import { getAuthUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/api-guard";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse } from "@/types";
 
 export async function PATCH(request: Request) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const body = await request.json();
   const parsed = bulkUpdateOrderStatusSchema.safeParse(body);

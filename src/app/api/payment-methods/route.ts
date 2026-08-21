@@ -4,7 +4,7 @@ import {
   findAllPaymentMethods,
   createPaymentMethod,
 } from "@/lib/db/payment-method";
-import { getAuthUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/api-guard";
 import { toISOString } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, PaymentMethod } from "@/types";
@@ -30,13 +30,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const body = await request.json();
   const parsed = createPaymentMethodSchema.safeParse(body);

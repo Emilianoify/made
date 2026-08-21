@@ -7,10 +7,24 @@ export const ERROR_MESSAGES = {
   REFRESH_TOKEN_NOT_FOUND: "Refresh token no encontrado",
   REFRESH_TOKEN_INVALID: "Refresh token inválido o expirado",
   JWT_SECRET_NOT_SET: "JWT_SECRET environment variable is not set",
+  JWT_SECRET_TOO_SHORT: "JWT_SECRET must be at least 32 characters long",
+  JWT_REFRESH_SECRET_NOT_SET: "JWT_REFRESH_SECRET environment variable is not set",
+  JWT_REFRESH_SECRET_TOO_SHORT:
+    "JWT_REFRESH_SECRET must be at least 32 characters long",
+
+  // Rate limiting
+  TOO_MANY_REQUESTS: "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
+  TOO_MANY_LOGIN_ATTEMPTS:
+    "Demasiados intentos de inicio de sesión. Esperá unos minutos e intentá de nuevo.",
+  TOO_MANY_ORDERS:
+    "Estás enviando pedidos muy seguido. Esperá unos minutos antes de intentar de nuevo.",
+  TOO_MANY_UPLOADS:
+    "Demasiadas subidas de imágenes. Esperá unos minutos e intentá de nuevo.",
 
   // User
   USER_NOT_FOUND: "Usuario no encontrado",
   WRONG_PASSWORD: "Contraseña actual incorrecta",
+  PASSWORD_SAME: "La nueva contraseña debe ser distinta a la actual",
 
   // Categories
   CATEGORY_NOT_FOUND: "Categoría no encontrada",
@@ -21,7 +35,10 @@ export const ERROR_MESSAGES = {
 
   // Orders
   ORDER_NOT_FOUND: "Pedido no encontrado",
+  ORDER_CREATE_ERROR: "Error al crear el pedido",
   STORE_CLOSED: "El local está cerrado en este momento",
+  ORDER_PRICE_MISMATCH:
+    "Los precios cambiaron desde que armaste tu pedido. Por favor, revisá tu carrito e intentá de nuevo.",
 
   // Payment methods
   PAYMENT_METHOD_NOT_FOUND: "Método de pago no encontrado",
@@ -32,7 +49,9 @@ export const ERROR_MESSAGES = {
   // Upload
   IMAGE_FIELD_REQUIRED: "Se requiere un archivo en el campo 'image'",
   INVALID_FILE: "Archivo inválido",
-  IMAGE_NOT_FOUND_CLOUDINARY: "Imagen no encontrada en Cloudinary",
+  IMAGE_NOT_FOUND_STORAGE: "Imagen no encontrada",
+  IMAGE_NOT_DECODABLE:
+    "No pudimos procesar la imagen. Verificá que sea un JPG, PNG o WebP válido.",
   UPLOAD_INVALID_TYPE: "Tipo de archivo no permitido. Usá JPG, PNG o WebP",
   UPLOAD_FILE_TOO_LARGE: "El archivo supera el límite de 10 MB",
   UPLOAD_FAILED: "Error al subir la imagen. Intentá de nuevo.",

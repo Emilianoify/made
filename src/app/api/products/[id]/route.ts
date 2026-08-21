@@ -6,7 +6,7 @@ import {
   deleteProduct,
 } from "@/lib/db/product";
 import { findCategoryById } from "@/lib/db/category";
-import { getAuthUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/api-guard";
 import { toNumber, toISOString } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, Product } from "@/types";
@@ -48,13 +48,8 @@ export async function GET(_request: Request, { params }: RouteParams) {
 }
 
 export async function PATCH(request: Request, { params }: RouteParams) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const existing = await findProductById(id);
@@ -112,13 +107,8 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteParams) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const existing = await findProductById(id);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateScheduleExceptionSchema } from "@/schemas/hours";
 import { updateException, deleteException } from "@/lib/db/hours";
-import { getAuthUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/api-guard";
 import { toISOString, toDateString } from "@/lib/serialize";
 import { prisma } from "@/lib/prisma";
 import { ERROR_MESSAGES } from "@/constants/error";
@@ -10,13 +10,8 @@ import type { ApiResponse, ScheduleException } from "@/types";
 type RouteParams = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: RouteParams) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const existing = await prisma.scheduleException.findUnique({ where: { id } });
@@ -65,13 +60,8 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteParams) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const existing = await prisma.scheduleException.findUnique({ where: { id } });
