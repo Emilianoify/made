@@ -15,6 +15,10 @@ export function findProductById(id: string) {
   });
 }
 
+export function findProductsByIds(ids: string[]) {
+  return prisma.product.findMany({ where: { id: { in: ids } } });
+}
+
 export function findProductsByCategory(categoryId: string) {
   return prisma.product.findMany({
     where: { categoryId, active: true },

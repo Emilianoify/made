@@ -8,6 +8,7 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { CartItem } from "@/types/cart";
 import type { PaymentMethod } from "@/types/payment-method";
+import type { OrderItem as OrderItemDTO } from "@/types/order";
 
 // ─── Schemas ────────────────────────────────────────────
 
@@ -120,10 +121,18 @@ export default function CartDrawer({
     const form = validate();
     if (!form) return;
 
+    // Open the target tab synchronously, while the click gesture is still
+    // trusted. WebKit/iOS Safari blocks window.open once an await has run, so
+    // opening it after the fetch silently drops the WhatsApp handoff even
+    // though the order was already persisted.
+    const whatsappTab = window.open("", "_blank");
+    if (whatsappTab) whatsappTab.opener = null;
+
     setSubmitting(true);
 
     try {
       const orderItems = items.map((i) => ({
+        productId: i.productId,
         name: i.name,
         price: i.price,
         discount: i.discount,
@@ -145,14 +154,37 @@ export default function CartDrawer({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (!data.success) {
-        alert(data.error || "Error al crear el pedido");
+      if (!res.ok || !data?.success) {
+        whatsappTab?.close();
+        // A 429 from the API carries its own message; the status-based fallback
+        // only covers a non-envelope response (e.g. a reverse-proxy rate limit).
+        alert(
+          data?.error ??
+            (res.status === 429
+              ? ERROR_MESSAGES.TOO_MANY_ORDERS
+              : ERROR_MESSAGES.ORDER_CREATE_ERROR)
+        );
         return;
       }
 
-      const url = buildWhatsAppUrl(items, total, discount, {
+      // Use the server-recomputed order (authoritative pricing) for the
+      // WhatsApp message instead of local cart state, so the message the
+      // kitchen receives always matches what was persisted in the database.
+      const confirmedItems: CartItem[] = data.data.items.map(
+        (i: OrderItemDTO) => ({
+          productId: i.productId,
+          name: i.name,
+          price: i.price,
+          discount: i.discount,
+          finalPrice: i.finalPrice,
+          qty: i.qty,
+          imageUrl: null,
+        })
+      );
+
+      const url = buildWhatsAppUrl(confirmedItems, data.data.total, data.data.discount, {
         customerName: form.customerName,
         orderNumber: data.data.orderNumber,
         deliveryType: form.deliveryType,
@@ -162,11 +194,18 @@ export default function CartDrawer({
         scheduledTime: form.scheduledTime,
       });
 
-      window.open(url, "_blank", "noopener,noreferrer");
+      if (whatsappTab) {
+        whatsappTab.location.href = url;
+      } else {
+        // Popup was blocked outright: fall back to navigating this tab.
+        window.location.href = url;
+      }
+
       onClear();
       resetForm();
       onClose();
     } catch {
+      whatsappTab?.close();
       alert(ERROR_MESSAGES.CONNECTION_ERROR_RETRY);
     } finally {
       setSubmitting(false);

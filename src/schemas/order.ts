@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const orderItemSchema = z.object({
+  productId: z.string().min(1),
   name: z.string().min(1),
   price: z.number().nonnegative(),
   discount: z.number().int().min(0).max(100),

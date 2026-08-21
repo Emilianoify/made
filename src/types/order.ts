@@ -1,6 +1,7 @@
 import type { OrderStatus } from "@/generated/prisma/enums";
 
 export interface OrderItem {
+  productId: string;
   name: string;
   price: number;
   discount: number;
