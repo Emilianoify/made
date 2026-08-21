@@ -40,10 +40,27 @@ export const IMAGE_WEBP_QUALITY = 82;
 
 export const STORED_IMAGE_EXTENSION = "webp";
 
+const UUID_FRAGMENT =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
 /**
  * Storage keys are server-generated UUIDs — never a client-supplied filename.
  * Delete requests are matched against this before the key is joined onto a
  * path, so `../` and absolute paths cannot escape the upload directory.
  */
-export const STORAGE_KEY_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
+export const STORAGE_KEY_PATTERN = new RegExp(
+  `^${UUID_FRAGMENT}\\.${STORED_IMAGE_EXTENSION}$`
+);
+
+/**
+ * The public URL shape `uploadImage()` returns, used to validate the imageUrl a
+ * product carries.
+ *
+ * Deliberately stricter than a generic URL check: product images are always
+ * served from this origin under a server-generated name, so accepting anything
+ * else would let an admin point a product at an arbitrary external host — and
+ * `img-src` in the CSP would then block it anyway.
+ */
+export const STORED_IMAGE_URL_PATTERN = new RegExp(
+  `^${UPLOAD_URL_PREFIX}/${UUID_FRAGMENT}\\.${STORED_IMAGE_EXTENSION}$`
+);

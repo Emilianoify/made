@@ -73,11 +73,19 @@ export default function ImageUpload({
       {preview ? (
         // ── Preview state ──────────────────────────────
         <div className="relative w-full rounded-lg overflow-hidden border border-border bg-muted aspect-video">
+          {/*
+            `fill` rather than width/height: the preview source is either a
+            `blob:` URL from the file picker or an already-stored image, so the
+            intrinsic dimensions are not known at render time. The parent is
+            `relative` with a fixed aspect ratio, which is what fill needs.
+          */}
           <Image
             src={preview}
+            fill
+            sizes="(max-width: 640px) 100vw, 480px"
             loading="eager"
             alt="Vista previa"
-            className="w-full h-full object-cover"
+            className="object-cover"
           />
 
           {isUploading && (

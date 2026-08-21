@@ -33,6 +33,7 @@ import PageHeader from "@/components/admin/page-header";
 import ImageUpload from "@/components/admin/ImageUpload";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import api from "@/lib/axios";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 import type { Product } from "@/types/product";
@@ -156,8 +157,8 @@ export default function ProductsPage() {
       }
       setDialogOpen(false);
       fetchData();
-    } catch {
-      setError(ERROR_MESSAGES.CONNECTION_ERROR);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
