@@ -10,8 +10,6 @@ const isProduction = process.env.NODE_ENV === "production";
  */
 const cspReportOnly = process.env.CSP_REPORT_ONLY === "true";
 
-const CLOUDINARY_ORIGIN = "https://res.cloudinary.com";
-
 /**
  * Content Security Policy for the Next 16 App Router.
  *
@@ -52,9 +50,9 @@ function buildContentSecurityPolicy(): string {
     "form-action": ["'self'"],
     "script-src": scriptSrc,
     "style-src": ["'self'", "'unsafe-inline'"],
-    // `data:`/`blob:` are required by the admin image-upload preview; Cloudinary
-    // serves every product image.
-    "img-src": ["'self'", "data:", "blob:", CLOUDINARY_ORIGIN],
+    // Product images are served from this origin now that uploads live on the
+    // VPS. `data:`/`blob:` remain for the admin image-upload preview.
+    "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:"],
     "connect-src": connectSrc,
     "media-src": ["'self'"],
@@ -126,14 +124,24 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-        port: "",
-        pathname: "/**",
-      },
-    ],
+    /**
+     * Uploaded images bypass the Next image optimizer on purpose.
+     *
+     * In production nginx serves `/uploads/` straight off the mounted volume,
+     * so Next never sees those requests. An optimized `<Image src="/uploads/x">`
+     * would render as `/_next/image?url=/uploads/x`, and Next would then fetch
+     * that path from *itself* — bypassing nginx, hitting a file that is not in
+     * the build output, and rendering a broken image. It would work in
+     * development, where the files sit under `public/`, and fail only in
+     * production.
+     *
+     * The optimizer buys little here anyway: `src/lib/storage.ts` already
+     * re-encodes every upload to WebP capped at 1600px. This is global rather
+     * than a per-`<Image>` prop so a future component cannot reintroduce the
+     * bug by forgetting it. The only cost is the static logo, which Next still
+     * serves with an immutable cache header.
+     */
+    unoptimized: true,
   },
 };
 

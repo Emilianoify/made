@@ -11,9 +11,10 @@ export type {
   PaginatedData,
 } from "./api";
 export type { CartItem, CartState } from "./cart";
-export type { OrderStatGroup, OrderStats } from "./order-stats";
 export type {
-  CloudinaryUploadResult,
-  CloudinaryDeleteResult,
-  CloudinaryConfig,
-} from "./cloudinary";
+  RateLimitVerdict,
+  RateLimitStore,
+  RateLimitPolicy,
+} from "./rate-limit";
+export type { OrderStatGroup, OrderStats } from "./order-stats";
+export type { StoredImage, DeleteImageResult } from "./storage";

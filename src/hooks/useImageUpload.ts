@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import api from "@/lib/axios";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES } from "@/constants/upload";
 import { ERROR_MESSAGES } from "@/constants/error";
@@ -29,7 +29,7 @@ const BLANK: ImageUploadState = {
 
 export interface UseImageUploadReturn extends ImageUploadState {
   handleFileChange: (file: File | null) => Promise<void>;
-  clearImage: (opts?: { deleteFromCloud?: boolean }) => Promise<void>;
+  clearImage: (opts?: { deleteFromStorage?: boolean }) => Promise<void>;
   /** Seed the hook with an already-uploaded image (e.g. when opening an edit dialog). */
   resetImage: (url: string | null, publicId: string | null) => void;
 }
@@ -38,9 +38,14 @@ export function useImageUpload(): UseImageUploadReturn {
   const [state, setState] = useState<ImageUploadState>(BLANK);
 
   // Ref so handleFileChange always sees the latest publicId without being
-  // re-created on every state update (avoids stale-closure bugs).
+  // re-created on every state update (avoids stale-closure bugs). Synced in an
+  // effect rather than during render: React may discard a render before it
+  // commits, and a ref written in that render would then hold state the user
+  // never saw.
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   const resetImage = useCallback((url: string | null, publicId: string | null) => {
     setState({
@@ -72,7 +77,7 @@ export function useImageUpload(): UseImageUploadReturn {
       return;
     }
 
-    // If replacing an existing image, delete the old one from Cloudinary first
+    // If replacing an existing image, delete the old one from storage first
     const oldPublicId = stateRef.current.publicId;
     const oldPreview = stateRef.current.preview;
 
@@ -125,14 +130,14 @@ export function useImageUpload(): UseImageUploadReturn {
   }, []);
 
   const clearImage = useCallback(
-    async (opts: { deleteFromCloud?: boolean } = { deleteFromCloud: true }) => {
+    async (opts: { deleteFromStorage?: boolean } = { deleteFromStorage: true }) => {
       const { publicId, preview } = stateRef.current;
 
       if (preview?.startsWith("blob:")) {
         URL.revokeObjectURL(preview);
       }
 
-      if (opts.deleteFromCloud && publicId) {
+      if (opts.deleteFromStorage && publicId) {
         try {
           await api.delete<ApiResponse<{ result: string }>>("/upload", {
             data: { publicId },

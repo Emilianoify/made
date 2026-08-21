@@ -1,22 +1,20 @@
 import { NextResponse } from "next/server";
-import { uploadImage, deleteImage } from "@/lib/cloudinary";
+import { uploadImage, deleteImage } from "@/lib/storage";
 import { uploadFileSchema, deleteImageSchema } from "@/schemas/upload.schema";
-import { getAuthUser } from "@/lib/auth";
-import { UPLOAD_FOLDER } from "@/constants/upload";
+import { requireAdmin } from "@/lib/api-guard";
+import { RATE_LIMITS } from "@/constants/rate-limit";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse } from "@/types";
-import type { CloudinaryUploadResult, CloudinaryDeleteResult } from "@/types";
+import type { StoredImage, DeleteImageResult } from "@/types";
 
 // ─── POST /api/upload ────────────────────────────────────
 
 export async function POST(request: Request) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin(
+    RATE_LIMITS.UPLOAD,
+    ERROR_MESSAGES.TOO_MANY_UPLOADS
+  );
+  if (!guard.ok) return guard.response;
 
   const formData = await request.formData();
   const file = formData.get("image");
@@ -39,13 +37,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const bytes = await parsed.data.arrayBuffer();
-  const base64 = `data:${parsed.data.type};base64,${Buffer.from(bytes).toString("base64")}`;
+  const buffer = Buffer.from(await parsed.data.arrayBuffer());
 
-  const result = await uploadImage(base64, UPLOAD_FOLDER);
+  // The schema checked the *declared* MIME type, which the client controls.
+  // The re-encode below is the real check: anything sharp cannot decode is
+  // not an image, whatever the request claimed.
+  let result: StoredImage;
+  try {
+    result = await uploadImage(buffer);
+  } catch {
+    return NextResponse.json<ApiResponse<never>>(
+      { success: false, error: ERROR_MESSAGES.IMAGE_NOT_DECODABLE },
+      { status: 400 }
+    );
+  }
 
-  return NextResponse.json<ApiResponse<Pick<CloudinaryUploadResult, "url" | "publicId">>>(
-    { success: true, data: { url: result.secureUrl, publicId: result.publicId } },
+  return NextResponse.json<ApiResponse<Pick<StoredImage, "url" | "publicId">>>(
+    { success: true, data: { url: result.url, publicId: result.publicId } },
     { status: 201 }
   );
 }
@@ -53,13 +61,11 @@ export async function POST(request: Request) {
 // ─── DELETE /api/upload ──────────────────────────────────
 
 export async function DELETE(request: Request) {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 }
-    );
-  }
+  const guard = await requireAdmin(
+    RATE_LIMITS.UPLOAD,
+    ERROR_MESSAGES.TOO_MANY_UPLOADS
+  );
+  if (!guard.ok) return guard.response;
 
   const body: unknown = await request.json();
   const parsed = deleteImageSchema.safeParse(body);
@@ -78,12 +84,13 @@ export async function DELETE(request: Request) {
 
   if (result.result === "not found") {
     return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.IMAGE_NOT_FOUND_CLOUDINARY },
+      { success: false, error: ERROR_MESSAGES.IMAGE_NOT_FOUND_STORAGE },
       { status: 404 }
     );
   }
 
-  return NextResponse.json<ApiResponse<CloudinaryDeleteResult>>(
-    { success: true, data: result }
-  );
+  return NextResponse.json<ApiResponse<DeleteImageResult>>({
+    success: true,
+    data: result,
+  });
 }
