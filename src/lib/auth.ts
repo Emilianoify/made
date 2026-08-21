@@ -34,26 +34,50 @@ const ARGON2_OPTIONS = {
 // email exists, preventing account-enumeration via timing.
 const DUMMY_HASH_PROMISE = argon2.hash("timing-equalizer", ARGON2_OPTIONS);
 
-function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
+/**
+ * Loads and validates both signing secrets together.
+ *
+ * They are read here rather than at module load on purpose: a container is
+ * built without secrets, and a top-level throw would fail `next build` instead
+ * of the request that actually needs them.
+ *
+ * The two MUST differ. Splitting them is what stops a refresh token from being
+ * accepted wherever an access token is: same secret, same algorithm, and the
+ * only thing left distinguishing the two is a payload field. A stolen refresh
+ * token — which lives seven days instead of fifteen minutes — would then
+ * authenticate requests directly. Length alone cannot catch that, so it is
+ * checked explicitly.
+ */
+function getJwtSecrets(): { access: string; refresh: string } {
+  const access = process.env.JWT_SECRET;
+  if (!access) {
     throw new Error(ERROR_MESSAGES.JWT_SECRET_NOT_SET);
   }
-  if (secret.length < JWT_SECRET_MIN_LENGTH) {
+  if (access.length < JWT_SECRET_MIN_LENGTH) {
     throw new Error(ERROR_MESSAGES.JWT_SECRET_TOO_SHORT);
   }
-  return secret;
+
+  const refresh = process.env.JWT_REFRESH_SECRET;
+  if (!refresh) {
+    throw new Error(ERROR_MESSAGES.JWT_REFRESH_SECRET_NOT_SET);
+  }
+  if (refresh.length < JWT_SECRET_MIN_LENGTH) {
+    throw new Error(ERROR_MESSAGES.JWT_REFRESH_SECRET_TOO_SHORT);
+  }
+
+  if (access === refresh) {
+    throw new Error(ERROR_MESSAGES.JWT_SECRETS_IDENTICAL);
+  }
+
+  return { access, refresh };
+}
+
+function getJwtSecret(): string {
+  return getJwtSecrets().access;
 }
 
 function getJwtRefreshSecret(): string {
-  const secret = process.env.JWT_REFRESH_SECRET;
-  if (!secret) {
-    throw new Error(ERROR_MESSAGES.JWT_REFRESH_SECRET_NOT_SET);
-  }
-  if (secret.length < JWT_SECRET_MIN_LENGTH) {
-    throw new Error(ERROR_MESSAGES.JWT_REFRESH_SECRET_TOO_SHORT);
-  }
-  return secret;
+  return getJwtSecrets().refresh;
 }
 
 // ─── Password ───────────────────────────────────────────

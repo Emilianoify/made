@@ -16,6 +16,7 @@
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
     "smoke:storage": "tsx scripts/smoke-storage.mts",
+    "smoke:auth": "tsx scripts/smoke-auth.ts",
     "cleanup:orphans": "tsx scripts/cleanup-orphans.ts"
   },
   "prisma": {

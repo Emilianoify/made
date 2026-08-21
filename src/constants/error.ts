@@ -11,6 +11,8 @@ export const ERROR_MESSAGES = {
   JWT_REFRESH_SECRET_NOT_SET: "JWT_REFRESH_SECRET environment variable is not set",
   JWT_REFRESH_SECRET_TOO_SHORT:
     "JWT_REFRESH_SECRET must be at least 32 characters long",
+  JWT_SECRETS_IDENTICAL:
+    "JWT_SECRET and JWT_REFRESH_SECRET must be different values",
 
   // Rate limiting
   TOO_MANY_REQUESTS: "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",

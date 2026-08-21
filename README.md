@@ -60,7 +60,7 @@ products the kitchen does not sell.
 |---|---|---|
 | `DATABASE_URL` | yes | PostgreSQL connection string. |
 | `JWT_SECRET` | yes | Min 32 chars. App throws on startup if missing or short. |
-| `JWT_REFRESH_SECRET` | yes | Min 32 chars, and **must differ** from `JWT_SECRET`. |
+| `JWT_REFRESH_SECRET` | yes | Min 32 chars, and must differ from `JWT_SECRET` — enforced. |
 | `ADMIN_USER` | seed only | Email of the admin account. |
 | `ADMIN_PASSWORD` | seed only | Min 12 chars. Never logged. |
 | `UPLOAD_DIR` | production | Where uploaded images are written. See Deployment. |
@@ -85,6 +85,7 @@ compromised admin credential.
 | `pnpm db:reset` | Drop, re-migrate and re-seed. Destructive. |
 | `pnpm db:studio` | Prisma Studio. |
 | `pnpm smoke:storage` | Smoke test for the image upload path. |
+| `pnpm smoke:auth` | Smoke test for the JWT secret guard and token separation. |
 | `pnpm cleanup:orphans` | Report stored images no product references. Add `-- --apply` to delete. |
 
 There is no test runner yet. `pnpm smoke:storage` covers the one path that turns
@@ -98,6 +99,18 @@ stripping, non-image rejection, path traversal and delete semantics.
 Passwords are hashed with argon2id (64 MB memory cost, 3 iterations,
 parallelism 4). Access tokens live 15 minutes, refresh tokens 7 days, both in
 httpOnly cookies, both signed HS256 with the algorithm pinned on verify.
+
+Transport is cookies only — there are no bearer tokens and no `Authorization`
+header anywhere. The browser attaches the cookies itself (`withCredentials`),
+which keeps the tokens out of reach of any script on the page. It works because
+the app is a single same-origin deployment; a split frontend would have forced
+the question.
+
+The two signing secrets must differ, and the app refuses to start if they do
+not. Same secret plus same algorithm leaves only a payload field separating the
+two token types, so a stolen refresh token — good for seven days rather than
+fifteen minutes — would authenticate requests directly. `pnpm smoke:auth`
+asserts that separation holds.
 
 Every access token carries a `tokenVersion` that is revalidated against the
 database — along with the user's role — on each authenticated request. Refresh
