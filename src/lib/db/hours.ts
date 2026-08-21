@@ -28,11 +28,19 @@ export function bulkUpdateBusinessHours(
     isOpen: boolean;
   }>
 ) {
+  // Upsert rather than update: a missing day would otherwise abort the whole
+  // transaction with a "record not found" error instead of just creating it.
   return prisma.$transaction(
     hours.map((h) =>
-      prisma.businessHours.update({
+      prisma.businessHours.upsert({
         where: { dayOfWeek: h.dayOfWeek },
-        data: {
+        update: {
+          openTime: h.openTime,
+          closeTime: h.closeTime,
+          isOpen: h.isOpen,
+        },
+        create: {
+          dayOfWeek: h.dayOfWeek,
           openTime: h.openTime,
           closeTime: h.closeTime,
           isOpen: h.isOpen,
