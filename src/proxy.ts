@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import {
   ACCESS_TOKEN_COOKIE,
+  JWT_SECRET_MIN_LENGTH,
   REFRESH_TOKEN_COOKIE,
   PROTECTED_ROUTES,
   AUTH_ROUTES,
@@ -14,12 +15,35 @@ function getJwtSecret(): Uint8Array {
   if (!secret) {
     throw new Error(ERROR_MESSAGES.JWT_SECRET_NOT_SET);
   }
+  if (secret.length < JWT_SECRET_MIN_LENGTH) {
+    throw new Error(ERROR_MESSAGES.JWT_SECRET_TOO_SHORT);
+  }
   return new TextEncoder().encode(secret);
 }
 
-async function verifyToken(token: string): Promise<boolean> {
+function getJwtRefreshSecret(): Uint8Array {
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (!secret) {
+    throw new Error(ERROR_MESSAGES.JWT_REFRESH_SECRET_NOT_SET);
+  }
+  if (secret.length < JWT_SECRET_MIN_LENGTH) {
+    throw new Error(ERROR_MESSAGES.JWT_REFRESH_SECRET_TOO_SHORT);
+  }
+  return new TextEncoder().encode(secret);
+}
+
+async function verifyAccessToken(token: string): Promise<boolean> {
   try {
-    await jwtVerify(token, getJwtSecret());
+    await jwtVerify(token, getJwtSecret(), { algorithms: ["HS256"] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function verifyRefreshToken(token: string): Promise<boolean> {
+  try {
+    await jwtVerify(token, getJwtRefreshSecret(), { algorithms: ["HS256"] });
     return true;
   } catch {
     return false;
@@ -34,15 +58,17 @@ function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some((route) => pathname.startsWith(route));
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
 
-  const hasValidAccess = accessToken ? await verifyToken(accessToken) : false;
+  const hasValidAccess = accessToken
+    ? await verifyAccessToken(accessToken)
+    : false;
   const hasValidRefresh = refreshToken
-    ? await verifyToken(refreshToken)
+    ? await verifyRefreshToken(refreshToken)
     : false;
 
   // Protected route — no valid tokens → redirect to login
