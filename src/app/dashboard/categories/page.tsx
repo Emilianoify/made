@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/components/admin/page-header";
 import api from "@/lib/axios";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 import type { Category } from "@/types/category";
@@ -109,8 +110,8 @@ export default function CategoriesPage() {
       }
       setDialogOpen(false);
       fetchCategories();
-    } catch {
-      setError(ERROR_MESSAGES.CONNECTION_ERROR);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

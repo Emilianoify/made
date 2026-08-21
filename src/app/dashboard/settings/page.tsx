@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/admin/page-header";
 import api from "@/lib/axios";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 import type { ApiResponse } from "@/types/api";
@@ -55,8 +56,8 @@ export default function SettingsPage() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    } catch {
-      setError(ERROR_MESSAGES.CONNECTION_ERROR);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

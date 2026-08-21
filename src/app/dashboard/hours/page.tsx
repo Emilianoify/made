@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import PageHeader from "@/components/admin/page-header";
 import api from "@/lib/axios";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { DAY_NAMES } from "@/constants/days";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
@@ -129,10 +130,10 @@ export default function HoursPage() {
       if (res.data.success) {
         setHoursMsg(SUCCESS_MESSAGES.HOURS_SAVED);
       } else {
-        setHoursMsg(ERROR_MESSAGES.SAVE_ERROR);
+        setHoursMsg(res.data.error);
       }
-    } catch {
-      setHoursMsg(ERROR_MESSAGES.CONNECTION_ERROR);
+    } catch (err) {
+      setHoursMsg(getApiErrorMessage(err));
     } finally {
       setHoursSaving(false);
     }
@@ -194,8 +195,8 @@ export default function HoursPage() {
       }
       setExDialogOpen(false);
       fetchExceptions();
-    } catch {
-      setExError(ERROR_MESSAGES.CONNECTION_ERROR);
+    } catch (err) {
+      setExError(getApiErrorMessage(err));
     } finally {
       setExSubmitting(false);
     }
