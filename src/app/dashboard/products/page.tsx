@@ -125,8 +125,11 @@ export default function ProductsPage() {
       description: form.description || undefined,
       price: Number(form.price),
       discount: form.discount ? Number(form.discount) : undefined,
-      imageUrl: imageUpload.url ?? undefined,
-      imagePublicId: imageUpload.publicId ?? undefined,
+      // Explicit null, never undefined: JSON.stringify drops undefined keys,
+      // and an absent key means "leave the image alone" — so removing an image
+      // would silently not persist.
+      imageUrl: imageUpload.url,
+      imagePublicId: imageUpload.publicId,
       active: form.active,
       order: form.order,
     };
@@ -155,6 +158,10 @@ export default function ProductsPage() {
           return;
         }
       }
+      // The record now owns whichever image is selected; anything this dialog
+      // uploaded and then replaced, and the image it superseded, can go.
+      await imageUpload.commit();
+
       setDialogOpen(false);
       fetchData();
     } catch (err) {
@@ -162,6 +169,15 @@ export default function ProductsPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  /**
+   * Abandoning the form must not touch the record's own image — only the
+   * uploads this dialog made and the record never adopted.
+   */
+  function closeDialog() {
+    setDialogOpen(false);
+    void imageUpload.discard();
   }
 
   async function handleDelete(id: string) {
@@ -255,7 +271,10 @@ export default function ProductsPage() {
         </Table>
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -378,7 +397,7 @@ export default function ProductsPage() {
             </div>
 
             <div className="flex justify-end gap-2 mt-2">
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              <Button variant="outline" onClick={closeDialog}>
                 Cancelar
               </Button>
               <Button onClick={handleSubmit} disabled={submitting || imageUpload.isUploading}>

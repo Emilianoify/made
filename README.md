@@ -85,6 +85,7 @@ compromised admin credential.
 | `pnpm db:reset` | Drop, re-migrate and re-seed. Destructive. |
 | `pnpm db:studio` | Prisma Studio. |
 | `pnpm smoke:storage` | Smoke test for the image upload path. |
+| `pnpm cleanup:orphans` | Report stored images no product references. Add `-- --apply` to delete. |
 
 There is no test runner yet. `pnpm smoke:storage` covers the one path that turns
 untrusted bytes into a file on disk — re-encoding, dimension caps, EXIF
@@ -139,6 +140,22 @@ from itself, bypass nginx, miss the build output, and render a broken image —
 while working fine in development. Uploads are already normalized, so the
 optimizer bought little.
 
+Nothing is deleted from storage until a form is actually saved. Picking a
+replacement image uploads it but leaves the current one alone; saving then drops
+whatever the record no longer uses, and abandoning the form drops only what that
+form uploaded. Deleting on pick instead meant that choosing a new image and then
+cancelling destroyed the record's picture while the record went on pointing at
+it. The API is the authority for images a record owns — updating or deleting a
+product removes the file it orphans — so a direct API call cannot leak either.
+
+No client-side logic survives a closed tab or a crashed browser, though, so
+`pnpm cleanup:orphans` is the backstop. It reports by default and only deletes
+with `--apply`, never touches files younger than the grace period (24 h,
+`--grace-hours`) because an admin may have an unsaved upload open right now, and
+ignores anything in the directory it did not generate. It also reports the
+opposite failure — a product pointing at a file that is gone — but never repairs
+it, since that needs a human to re-upload the right picture.
+
 ### Rate limiting
 
 In-memory, behind a narrow `RateLimitStore` interface so it can be swapped for
@@ -184,6 +201,15 @@ Built for a single VPS behind nginx.
 4. Run `pnpm db:deploy` and `pnpm db:seed` (without `SEED_DEMO_DATA`). Never use
    `pnpm db:migrate` in production — `migrate dev` is interactive and can reset
    the database.
+5. Schedule the orphan sweep so abandoned uploads cannot accumulate on the
+   volume:
+
+   ```cron
+   # Sunday 04:00 — delete stored images no product references
+   0 4 * * 0 cd /srv/made && pnpm cleanup:orphans -- --apply >> /var/log/made-cleanup.log 2>&1
+   ```
+
+   Run it once without `--apply` first and read the report.
 
 Security headers — CSP, HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`,
 `Permissions-Policy` — are set in `next.config.ts`. HSTS is production-only.

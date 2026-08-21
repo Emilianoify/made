@@ -20,7 +20,7 @@ import type { DeleteImageResult, StoredImage } from "@/types/storage";
  * The directory must live outside `public/` in production — see
  * `DEFAULT_UPLOAD_DIR`.
  */
-function getUploadDir(): string {
+export function getUploadDir(): string {
   const configured = process.env.UPLOAD_DIR;
 
   return configured

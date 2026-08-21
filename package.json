@@ -15,7 +15,8 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "smoke:storage": "tsx scripts/smoke-storage.mts"
+    "smoke:storage": "tsx scripts/smoke-storage.mts",
+    "cleanup:orphans": "tsx scripts/cleanup-orphans.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

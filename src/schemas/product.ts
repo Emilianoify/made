@@ -19,13 +19,20 @@ export const createProductSchema = z.object({
   // and a relative path is not a valid absolute URL. Matching the exact shape
   // the upload endpoint returns is also stricter than a URL check, since it
   // rejects a product pointed at an arbitrary external host.
+  //
+  // `nullable` is load-bearing, not decoration. An omitted key means "leave the
+  // image alone", so removing an image has to send an explicit null — otherwise
+  // JSON.stringify drops the field, the record keeps pointing at an image the
+  // form just dropped, and the file gets deleted out from under it.
   imageUrl: z
     .string()
     .regex(STORED_IMAGE_URL_PATTERN, "URL de imagen inválida")
+    .nullable()
     .optional(),
   imagePublicId: z
     .string()
     .regex(STORAGE_KEY_PATTERN, "Identificador de imagen inválido")
+    .nullable()
     .optional(),
   active: z.boolean().optional(),
   order: z.number().int().nonnegative().optional(),

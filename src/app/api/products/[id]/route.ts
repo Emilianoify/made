@@ -6,6 +6,7 @@ import {
   deleteProduct,
 } from "@/lib/db/product";
 import { findCategoryById } from "@/lib/db/category";
+import { deleteImage } from "@/lib/storage";
 import { requireAdmin } from "@/lib/api-guard";
 import { toNumber, toISOString } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
@@ -85,7 +86,21 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     ? { ...rest, category: { connect: { id: categoryId } } }
     : rest;
 
+  // An image the record no longer points at is unreachable, so drop the file
+  // too. Only when the field was actually sent and actually changed: an absent
+  // key means "leave the image alone".
+  const superseded =
+    "imagePublicId" in parsed.data &&
+    existing.imagePublicId &&
+    existing.imagePublicId !== parsed.data.imagePublicId
+      ? existing.imagePublicId
+      : null;
+
   const updated = await updateProduct(id, updateData);
+
+  if (superseded) {
+    await deleteImage(superseded);
+  }
 
   return NextResponse.json<ApiResponse<Product>>({
     success: true,
@@ -120,6 +135,11 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   }
 
   await deleteProduct(id);
+
+  // Nothing can reference the image once the product is gone.
+  if (existing.imagePublicId) {
+    await deleteImage(existing.imagePublicId);
+  }
 
   return NextResponse.json<ApiResponse<null>>({
     success: true,
