@@ -7,8 +7,22 @@ import {
   ARGON2_TIME_COST,
   ARGON2_PARALLELISM,
 } from "../src/constants/auth";
+import { uploadImage } from "../src/lib/storage";
+import { DEMO_MENU, renderPlaceholder } from "./demo-menu";
 
 const MIN_PASSWORD_LENGTH = 12;
+
+/**
+ * Checkout requires a payment method — the order schema rejects an empty one —
+ * and nothing in the app creates the first row, so a fresh database cannot take
+ * a single order. Cash is the one method no counter refuses, so it is seeded
+ * unconditionally to unblock ordering. Everything else is the client's call in
+ * the admin panel.
+ */
+const FALLBACK_PAYMENT_METHOD = "Efectivo";
+
+/** Extra methods seeded only alongside demo data. */
+const DEMO_PAYMENT_METHODS = ["Transferencia", "Mercado Pago"];
 
 // `BusinessHours.dayOfWeek` is unique and the admin panel only ever edits
 // existing rows — nothing in the app creates them. Without these seven rows
@@ -33,9 +47,105 @@ function requireEnv(name: string): string {
   return value.trim();
 }
 
+/**
+ * Ensures ordering is possible at all. Only acts on a database with no payment
+ * methods whatsoever, so a client who has configured their own — or who
+ * deliberately deactivated one — is never overridden by a re-seed.
+ */
+async function seedPaymentMethods(
+  prisma: PrismaClient,
+  includeDemo: boolean
+): Promise<void> {
+  const existing = await prisma.paymentMethod.count();
+
+  if (existing > 0) {
+    console.log(
+      `Payment methods: ${existing} already configured, left untouched.`
+    );
+    return;
+  }
+
+  const names = includeDemo
+    ? [FALLBACK_PAYMENT_METHOD, ...DEMO_PAYMENT_METHODS]
+    : [FALLBACK_PAYMENT_METHOD];
+
+  await prisma.paymentMethod.createMany({ data: names.map((name) => ({ name })) });
+
+  console.log(`Payment methods: created ${names.join(", ")}.`);
+}
+
+/**
+ * Seeds the demo menu, images included.
+ *
+ * Idempotent per category: a category is upserted by its unique slug, and its
+ * products are only created when that category currently has none. Re-seeding
+ * therefore never duplicates a menu, and never resurrects a single product the
+ * client deleted on purpose.
+ */
+async function seedDemoMenu(prisma: PrismaClient): Promise<void> {
+  let createdProducts = 0;
+  let skippedCategories = 0;
+
+  for (const category of DEMO_MENU) {
+    const record = await prisma.category.upsert({
+      where: { slug: category.slug },
+      update: {},
+      create: {
+        name: category.name,
+        slug: category.slug,
+        order: category.order,
+      },
+    });
+
+    const productCount = await prisma.product.count({
+      where: { categoryId: record.id },
+    });
+
+    if (productCount > 0) {
+      skippedCategories++;
+      continue;
+    }
+
+    for (const [index, product] of category.products.entries()) {
+      // Goes through the application's own upload path, so the seed exercises
+      // exactly what an admin upload does — and fails loudly here rather than
+      // in the browser if storage is misconfigured.
+      const placeholder = await renderPlaceholder(product.name, category.accent);
+      const image = await uploadImage(placeholder);
+
+      await prisma.product.create({
+        data: {
+          categoryId: record.id,
+          name: product.name,
+          description: product.description,
+          price: product.price,
+          discount: product.discount ?? null,
+          imageUrl: image.url,
+          imagePublicId: image.publicId,
+          order: index,
+        },
+      });
+
+      createdProducts++;
+    }
+  }
+
+  console.log(
+    `Demo menu: created ${createdProducts} product(s) across ` +
+      `${DEMO_MENU.length - skippedCategories} categor(y/ies)` +
+      (skippedCategories > 0
+        ? `, skipped ${skippedCategories} that already had products.`
+        : ".")
+  );
+}
+
 async function main(): Promise<void> {
   const email = requireEnv("ADMIN_USER");
   const password = requireEnv("ADMIN_PASSWORD");
+
+  // Opt-in, and never inferred from NODE_ENV: a seed that guesses would sooner
+  // or later invent products in the client's live menu.
+  const seedDemo = process.env.SEED_DEMO_DATA === "true";
 
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new Error(
@@ -92,6 +202,16 @@ async function main(): Promise<void> {
         ? `Business hours: created ${count} missing day(s), all closed by default.`
         : "Business hours: all 7 days already present, left untouched."
     );
+
+    await seedPaymentMethods(prisma, seedDemo);
+
+    if (seedDemo) {
+      await seedDemoMenu(prisma);
+    } else {
+      console.log(
+        "Demo menu: skipped. Set SEED_DEMO_DATA=true to populate a development menu."
+      );
+    }
   } finally {
     await prisma.$disconnect();
   }
