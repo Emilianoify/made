@@ -19,21 +19,29 @@ export default function CategoryNav({
   }
 
   return (
-    <nav className="sticky top-0 z-10 bg-background border-b border-border overflow-x-auto scrollbar-none">
-      <div className="flex gap-2 px-4 py-3 max-w-5xl mx-auto">
-        {categories.map((category) => (
-          <button
-            key={category.id}
-            onClick={() => scrollToCategory(category.slug)}
-            className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer ${
-              activeSlug === category.slug
-                ? "bg-gold text-primary font-bold"
-                : "bg-card text-muted-foreground hover:bg-gold/20 hover:text-foreground"
-            }`}
-          >
-            {category.name}
-          </button>
-        ))}
+    <nav
+      aria-label="Categorías del menú"
+      className="scrollbar-none sticky top-0 z-10 overflow-x-auto border-b border-border bg-background/95 backdrop-blur"
+    >
+      <div className="mx-auto flex max-w-5xl gap-2 px-4 py-3">
+        {categories.map((category) => {
+          const isActive = activeSlug === category.slug;
+
+          return (
+            <button
+              key={category.id}
+              onClick={() => scrollToCategory(category.slug)}
+              aria-current={isActive ? "true" : undefined}
+              className={`shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 ${
+                isActive
+                  ? "bg-gold text-accent-foreground"
+                  : "bg-card text-muted-foreground hover:bg-gold-soft hover:text-foreground"
+              }`}
+            >
+              {category.name}
+            </button>
+          );
+        })}
       </div>
     </nav>
   );

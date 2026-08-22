@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { Search } from "lucide-react";
+import { Search, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import Navbar from "./navbar";
 import CategoryNav from "./category-nav";
@@ -23,7 +23,14 @@ export default function MenuClient({
   categories,
   storeStatus,
 }: MenuClientProps) {
-  const cart = useCart();
+  // Flatten all products for search — and for restoring a saved cart at the
+  // prices this page was just served, which is why it is built before the cart.
+  const allProducts = useMemo(
+    () => categories.flatMap((c) => c.products),
+    [categories]
+  );
+
+  const cart = useCart(allProducts);
   const [cartOpen, setCartOpen] = useState(false);
 
   const handleAddToCart = useCallback(
@@ -38,12 +45,6 @@ export default function MenuClient({
     categories[0]?.slug ?? null
   );
   const observerRef = useRef<IntersectionObserver | null>(null);
-
-  // Flatten all products for search
-  const allProducts = useMemo(
-    () => categories.flatMap((c) => c.products),
-    [categories]
-  );
 
   const filteredProducts = useMemo(() => {
     if (!searchQuery.trim()) return allProducts;
@@ -92,15 +93,21 @@ export default function MenuClient({
     return () => observer.disconnect();
   }, [activeCategories]);
 
+  const showOrderBar = cart.totalItems > 0 && !cartOpen;
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar
         totalItems={cart.totalItems}
         onCartOpen={() => setCartOpen(true)}
       />
       <CategoryNav categories={activeCategories} activeSlug={activeSlug} />
 
-      <main className="max-w-5xl mx-auto w-full px-4 py-6 flex flex-col gap-6 flex-1">
+      <main
+        className={`mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 ${
+          showOrderBar ? "pb-28" : ""
+        }`}
+      >
         {!storeStatus.isOpen && <StoreClosedBanner status={storeStatus} />}
 
         <SearchBar value={searchQuery} onChange={setSearchQuery} />
@@ -117,14 +124,43 @@ export default function MenuClient({
         ))}
 
         {filteredProducts.length === 0 && (
-          <div className="text-center text-muted-foreground py-16">
-            <Search className="h-16 w-16 mx-auto mb-4 opacity-50" />
+          <div className="py-16 text-center text-muted-foreground">
+            <Search className="mx-auto mb-4 h-16 w-16 opacity-50" />
             <p className="text-lg">
               No se encontraron productos que coincidan con la búsqueda.
             </p>
           </div>
         )}
       </main>
+
+      {/*
+        The order bar. On a phone the cart icon sits at the very top of a long
+        scrolling menu, so by the time someone has added three things it is far
+        off screen and the running total is invisible. Keeping the total and the
+        way forward pinned to the thumb is the difference between a cart that
+        gets reviewed and one that gets abandoned.
+      */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgb(43_33_24/0.08)] backdrop-blur transition-transform duration-300 ${
+          showOrderBar ? "translate-y-0" : "pointer-events-none translate-y-full"
+        }`}
+        aria-hidden={!showOrderBar}
+      >
+        <button
+          onClick={() => setCartOpen(true)}
+          tabIndex={showOrderBar ? 0 : -1}
+          className="mx-auto flex w-full max-w-5xl cursor-pointer items-center justify-between gap-3 rounded-xl bg-gold px-4 py-3.5 font-bold text-accent-foreground transition-colors hover:bg-gold-hover"
+        >
+          <span className="flex items-center gap-2">
+            <ShoppingCart size={20} />
+            Ver mi pedido
+            <span className="rounded-full bg-accent-foreground/15 px-2 py-0.5 text-sm tabular-nums">
+              {cart.totalItems}
+            </span>
+          </span>
+          <span className="text-lg tabular-nums">${cart.total.toFixed(2)}</span>
+        </button>
+      </div>
 
       <CartDrawer
         open={cartOpen}

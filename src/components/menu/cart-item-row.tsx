@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Trash2, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import type { CartItem } from "@/types/cart";
 
@@ -17,43 +17,62 @@ export default function CartItemRow({
 }: CartItemRowProps) {
   const subtotal = item.finalPrice * item.qty;
 
+  const stepperClass =
+    "flex size-8 cursor-pointer items-center justify-center rounded-full border border-input text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
+
   return (
-    <div className="flex items-center gap-3 py-3 border-b border-border">
+    <div className="flex items-center gap-3 border-b border-border py-3">
       {item.imageUrl && (
         <Image
           loading="eager"
           src={item.imageUrl}
-          alt={item.name}
+          alt=""
           width={56}
           height={56}
-          className="w-14 h-14 rounded-lg object-cover shrink-0"
+          className="size-14 shrink-0 rounded-lg object-cover"
         />
       )}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">
           {item.name}
         </p>
-        <p className="text-sm text-muted-foreground">${subtotal.toFixed(2)}</p>
+        <p className="text-sm tabular-nums text-muted-foreground">
+          ${subtotal.toFixed(2)}
+          {item.qty > 1 && (
+            <span className="text-xs"> · ${item.finalPrice.toFixed(2)} c/u</span>
+          )}
+        </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <button
           onClick={() => onUpdateQty(item.productId, item.qty - 1)}
-          className="w-7 h-7 rounded-full bg-card border border-border flex items-center justify-center text-foreground hover:bg-border transition-colors cursor-pointer"
+          className={stepperClass}
+          aria-label={
+            item.qty === 1
+              ? `Quitar ${item.name} del pedido`
+              : `Quitar una unidad de ${item.name}`
+          }
         >
-          -
+          <Minus size={14} strokeWidth={3} />
         </button>
-        <span className="text-sm font-medium w-5 text-center">{item.qty}</span>
+        <span
+          className="w-6 text-center text-sm font-semibold tabular-nums"
+          aria-label={`Cantidad de ${item.name}`}
+        >
+          {item.qty}
+        </span>
         <button
           onClick={() => onUpdateQty(item.productId, item.qty + 1)}
-          className="w-7 h-7 rounded-full bg-card border border-border flex items-center justify-center text-foreground hover:bg-border transition-colors cursor-pointer"
+          className={stepperClass}
+          aria-label={`Agregar una unidad de ${item.name}`}
         >
-          +
+          <Plus size={14} strokeWidth={3} />
         </button>
       </div>
       <button
         onClick={() => onRemove(item.productId)}
-        className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer ml-1"
-        aria-label={`Eliminar ${item.name}`}
+        className="ml-1 cursor-pointer p-1 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+        aria-label={`Eliminar ${item.name} del pedido`}
       >
         <Trash2 size={16} />
       </button>

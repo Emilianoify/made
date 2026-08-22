@@ -63,14 +63,21 @@ export default function LoginPage() {
         className="w-full max-w-sm bg-card border border-border rounded-xl p-6 flex flex-col gap-4"
       >
         <div className="flex flex-col items-center gap-3">
-          <Image
-            src={RESTAURANT.logo}
-            loading="eager"
-            alt={`${RESTAURANT.name} Logo`}
-            width={64}
-            height={64}
-            className="rounded-full object-contain"
-          />
+          {/*
+            The wordmark is cream on transparent — roughly 1.2:1 against a white
+            card, which is to say invisible. The mark needs a dark ground, so it
+            gets one here rather than being quietly unreadable.
+          */}
+          <div className="flex size-20 items-center justify-center rounded-full bg-primary">
+            <Image
+              src={RESTAURANT.logo}
+              loading="eager"
+              alt=""
+              width={64}
+              height={64}
+              className="size-16 object-contain"
+            />
+          </div>
           <h1 className="text-xl font-bold text-foreground">
             {RESTAURANT.name} — Admin
           </h1>

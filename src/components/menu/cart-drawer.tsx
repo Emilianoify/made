@@ -1,9 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { ShoppingBag, Bike, Store } from "lucide-react";
+import { toast } from "sonner";
 import { z } from "zod";
 import CartItemRow from "./cart-item-row";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { CartItem } from "@/types/cart";
@@ -77,6 +92,8 @@ export default function CartDrawer({
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const totalUnits = items.reduce((sum, i) => sum + i.qty, 0);
 
   useEffect(() => {
     fetch("/api/payment-methods")
@@ -160,7 +177,7 @@ export default function CartDrawer({
         whatsappTab?.close();
         // A 429 from the API carries its own message; the status-based fallback
         // only covers a non-envelope response (e.g. a reverse-proxy rate limit).
-        alert(
+        toast.error(
           data?.error ??
             (res.status === 429
               ? ERROR_MESSAGES.TOO_MANY_ORDERS
@@ -206,7 +223,7 @@ export default function CartDrawer({
       onClose();
     } catch {
       whatsappTab?.close();
-      alert(ERROR_MESSAGES.CONNECTION_ERROR_RETRY);
+      toast.error(ERROR_MESSAGES.CONNECTION_ERROR_RETRY);
     } finally {
       setSubmitting(false);
     }
@@ -223,222 +240,260 @@ export default function CartDrawer({
   }
 
   const inputClass = (field: keyof FormErrors) =>
-    `border rounded-lg px-3 py-2 bg-background text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-gold w-full ${
-      errors[field] ? "border-destructive" : "border-border"
+    `w-full rounded-lg border bg-card px-3 py-2.5 text-sm text-foreground transition-colors placeholder:text-muted-foreground/70 focus:outline-none focus:ring-3 focus:ring-ring/40 focus:border-ring ${
+      errors[field] ? "border-destructive" : "border-input"
     }`;
 
+  const selectedMethodName = paymentMethods.find(
+    (m) => m.id === paymentMethodId
+  )?.name;
+
   return (
-    <>
-      {open && (
-        <div className="fixed inset-0 bg-black/40 z-40" onClick={onClose} />
-      )}
-
-      <div
-        className={`fixed top-0 right-0 h-full w-full max-w-md bg-background z-50 shadow-xl transform transition-transform duration-300 ${
-          open ? "translate-x-0" : "translate-x-full"
-        }`}
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        side="right"
+        className="w-full gap-0 bg-background p-0 sm:max-w-md"
       >
-        <div className="flex flex-col h-full">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-border">
-            <h2 className="text-lg font-bold text-foreground">Tu pedido</h2>
-            <button
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              aria-label="Cerrar carrito"
-            >
-              <X size={24} />
-            </button>
-          </div>
+        <SheetHeader className="border-b border-border px-4 py-4">
+          <SheetTitle className="text-lg font-bold text-foreground">
+            Tu pedido
+          </SheetTitle>
+          <SheetDescription>
+            {totalUnits > 0
+              ? `${totalUnits} ${totalUnits === 1 ? "producto" : "productos"} listos para enviar por WhatsApp`
+              : "Todavía no agregaste nada"}
+          </SheetDescription>
+        </SheetHeader>
 
-          {/* Items + form */}
-          <div className="flex-1 overflow-y-auto px-4 py-2">
-            {items.length === 0 ? (
-              <p className="text-muted-foreground text-center mt-12">
+        {/* Items + form */}
+        <div className="flex-1 overflow-y-auto px-4 py-2">
+          {items.length === 0 ? (
+            <div className="mt-16 flex flex-col items-center text-center">
+              <div className="flex size-16 items-center justify-center rounded-full bg-gold-soft">
+                <ShoppingBag className="text-gold-text" size={28} />
+              </div>
+              <p className="mt-4 font-semibold text-foreground">
                 Tu carrito está vacío
               </p>
-            ) : (
-              <>
-                <div className="flex flex-col">
-                  {items.map((item) => (
-                    <CartItemRow
-                      key={item.productId}
-                      item={item}
-                      onUpdateQty={onUpdateQty}
-                      onRemove={onRemove}
-                    />
-                  ))}
-                </div>
+              <p className="mt-1 max-w-56 text-sm text-muted-foreground">
+                Elegí lo que quieras del menú y lo vas viendo acá.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col">
+                {items.map((item) => (
+                  <CartItemRow
+                    key={item.productId}
+                    item={item}
+                    onUpdateQty={onUpdateQty}
+                    onRemove={onRemove}
+                  />
+                ))}
+              </div>
 
-                {/* ── Tipo de entrega ── */}
-                <div className="mt-5 flex gap-2">
+              {/* ── Tipo de entrega ── */}
+              <fieldset className="mt-5">
+                <legend className="mb-2 text-xs font-medium text-muted-foreground">
+                  ¿Cómo lo querés recibir?
+                </legend>
+                <div className="flex gap-2">
                   <button
                     type="button"
+                    aria-pressed={deliveryType === "DELIVERY"}
                     onClick={() => { setDeliveryType("DELIVERY"); setErrors({}); }}
-                    className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer ${
+                    className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold transition-colors ${
                       deliveryType === "DELIVERY"
-                        ? "bg-gold text-white border-gold"
-                        : "border-border text-muted-foreground hover:border-gold hover:text-foreground"
+                        ? "border-gold bg-gold text-accent-foreground"
+                        : "border-input text-muted-foreground hover:border-gold hover:text-foreground"
                     }`}
                   >
+                    <Bike size={16} />
                     Delivery
                   </button>
                   <button
                     type="button"
+                    aria-pressed={deliveryType === "PICKUP"}
                     onClick={() => { setDeliveryType("PICKUP"); setErrors({}); }}
-                    className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer ${
+                    className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold transition-colors ${
                       deliveryType === "PICKUP"
-                        ? "bg-gold text-white border-gold"
-                        : "border-border text-muted-foreground hover:border-gold hover:text-foreground"
+                        ? "border-gold bg-gold text-accent-foreground"
+                        : "border-input text-muted-foreground hover:border-gold hover:text-foreground"
                     }`}
                   >
-                    Retiro en local
+                    <Store size={16} />
+                    Retiro
                   </button>
                 </div>
+              </fieldset>
 
-                {/* ── Nombre ── */}
-                <div className="mt-4 flex flex-col gap-1">
-                  <label className="text-xs text-muted-foreground">
-                    Nombre <span className="text-destructive">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className={inputClass("customerName")}
-                    placeholder="Ej. Juan Pérez"
-                  />
-                  {errors.customerName && (
-                    <span className="text-xs text-destructive">{errors.customerName}</span>
-                  )}
-                </div>
-
-                {/* ── Campos solo para Delivery ── */}
-                {deliveryType === "DELIVERY" && (
-                  <>
-                    <div className="mt-3 flex flex-col gap-1">
-                      <label className="text-xs text-muted-foreground">
-                        Dirección <span className="text-destructive">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        className={inputClass("address")}
-                        placeholder="Ej. Av. Corrientes 1234"
-                      />
-                      {errors.address && (
-                        <span className="text-xs text-destructive">{errors.address}</span>
-                      )}
-                    </div>
-
-                    <div className="mt-3 flex flex-col gap-1">
-                      <label className="text-xs text-muted-foreground">
-                        Teléfono <span className="text-destructive">*</span>
-                      </label>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className={inputClass("phone")}
-                        placeholder="Ej. 11 1234-5678"
-                      />
-                      {errors.phone && (
-                        <span className="text-xs text-destructive">{errors.phone}</span>
-                      )}
-                    </div>
-                  </>
+              {/* ── Nombre ── */}
+              <div className="mt-4 flex flex-col gap-1.5">
+                <label htmlFor="cart-name" className="text-xs font-medium text-muted-foreground">
+                  Nombre <span className="text-destructive">*</span>
+                </label>
+                <input
+                  id="cart-name"
+                  type="text"
+                  autoComplete="name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className={inputClass("customerName")}
+                  placeholder="Ej. Juan Pérez"
+                  aria-invalid={Boolean(errors.customerName)}
+                />
+                {errors.customerName && (
+                  <span className="text-xs text-destructive">{errors.customerName}</span>
                 )}
+              </div>
 
-                {/* ── Horario opcional ── */}
-                <div className="mt-3 flex flex-col gap-1">
-                  <label className="text-xs text-muted-foreground">
-                    Horario preferido{" "}
-                    <span className="text-muted-foreground/60">(opcional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                    className="border border-border rounded-lg px-3 py-2 bg-background text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-gold w-full"
-                    placeholder="Ej. 13:30"
-                  />
-                </div>
+              {/* ── Campos solo para Delivery ── */}
+              {deliveryType === "DELIVERY" && (
+                <>
+                  <div className="mt-3 flex flex-col gap-1.5">
+                    <label htmlFor="cart-address" className="text-xs font-medium text-muted-foreground">
+                      Dirección <span className="text-destructive">*</span>
+                    </label>
+                    <input
+                      id="cart-address"
+                      type="text"
+                      autoComplete="street-address"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className={inputClass("address")}
+                      placeholder="Ej. Av. Corrientes 1234"
+                      aria-invalid={Boolean(errors.address)}
+                    />
+                    {errors.address && (
+                      <span className="text-xs text-destructive">{errors.address}</span>
+                    )}
+                  </div>
 
-                {/* ── Medio de pago ── */}
-                <div className="mt-3 flex flex-col gap-1">
-                  <label className="text-xs text-muted-foreground">
-                    Medio de pago <span className="text-destructive">*</span>
-                  </label>
-                  <select
-                    value={paymentMethodId}
-                    onChange={(e) => setPaymentMethodId(e.target.value)}
-                    className={`${inputClass("paymentMethod")} cursor-pointer`}
+                  <div className="mt-3 flex flex-col gap-1.5">
+                    <label htmlFor="cart-phone" className="text-xs font-medium text-muted-foreground">
+                      Teléfono <span className="text-destructive">*</span>
+                    </label>
+                    <input
+                      id="cart-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className={inputClass("phone")}
+                      placeholder="Ej. 11 1234-5678"
+                      aria-invalid={Boolean(errors.phone)}
+                    />
+                    {errors.phone && (
+                      <span className="text-xs text-destructive">{errors.phone}</span>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* ── Horario opcional ── */}
+              <div className="mt-3 flex flex-col gap-1.5">
+                <label htmlFor="cart-time" className="text-xs font-medium text-muted-foreground">
+                  Horario preferido{" "}
+                  <span className="text-muted-foreground/70">(opcional)</span>
+                </label>
+                <input
+                  id="cart-time"
+                  type="text"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/40"
+                  placeholder="Ej. 13:30"
+                />
+              </div>
+
+              {/* ── Medio de pago ── */}
+              <div className="mt-3 flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Medio de pago <span className="text-destructive">*</span>
+                </span>
+                <Select
+                  value={paymentMethodId}
+                  onValueChange={(value) => {
+                    setPaymentMethodId(value ?? "");
+                    setErrors((prev) => ({ ...prev, paymentMethod: undefined }));
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label="Medio de pago"
+                    aria-invalid={Boolean(errors.paymentMethod)}
+                    className={`h-auto w-full bg-card py-2.5 ${
+                      errors.paymentMethod ? "border-destructive" : ""
+                    }`}
                   >
-                    <option value="">Seleccioná un medio de pago</option>
+                    <SelectValue placeholder="Seleccioná un medio de pago">
+                      {selectedMethodName ?? null}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
                     {paymentMethods.map((m) => (
-                      <option key={m.id} value={m.id}>
+                      <SelectItem key={m.id} value={m.id}>
                         {m.name}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                  {errors.paymentMethod && (
-                    <span className="text-xs text-destructive">{errors.paymentMethod}</span>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+                  </SelectContent>
+                </Select>
+                {errors.paymentMethod && (
+                  <span className="text-xs text-destructive">{errors.paymentMethod}</span>
+                )}
+              </div>
+            </>
+          )}
+        </div>
 
-          {/* Footer */}
-          {items.length > 0 && (
-            <div className="border-t border-border p-4 flex flex-col gap-3">
-              {discount > 0 && (
+        {/* Footer */}
+        {items.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-border bg-card px-4 py-4">
+            {discount > 0 && (
+              <>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="text-muted-foreground">
                     ${subtotal.toFixed(2)}
                   </span>
                 </div>
-              )}
-              {discount > 0 && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-success font-medium">Descuento</span>
-                  <span className="text-success font-medium">
+                  <span className="font-medium text-success">Descuento</span>
+                  <span className="font-medium text-success">
                     -${discount.toFixed(2)}
                   </span>
                 </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-foreground">Total</span>
-                <span className="font-bold text-lg text-gold">
-                  ${total.toFixed(2)}
-                </span>
-              </div>
-
-              {!isStoreOpen && (
-                <p className="text-sm text-destructive text-center">
-                  El local está cerrado en este momento
-                </p>
-              )}
-
-              <button
-                onClick={handleCheckout}
-                disabled={submitting || !isStoreOpen}
-                className="w-full bg-success text-white text-center py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting ? "Enviando..." : "Enviar pedido por WhatsApp"}
-              </button>
-              <button
-                onClick={onClear}
-                className="text-sm text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-              >
-                Vaciar carrito
-              </button>
+              </>
+            )}
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-foreground">Total</span>
+              <span className="text-xl font-bold text-gold-text">
+                ${total.toFixed(2)}
+              </span>
             </div>
-          )}
-        </div>
-      </div>
-    </>
+
+            {!isStoreOpen && (
+              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+                El local está cerrado en este momento
+              </p>
+            )}
+
+            <button
+              onClick={handleCheckout}
+              disabled={submitting || !isStoreOpen}
+              className="w-full cursor-pointer rounded-xl bg-success py-3.5 text-center font-bold text-success-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? "Enviando..." : "Enviar pedido por WhatsApp"}
+            </button>
+            <button
+              onClick={onClear}
+              className="cursor-pointer text-sm text-muted-foreground transition-colors hover:text-destructive"
+            >
+              Vaciar carrito
+            </button>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }

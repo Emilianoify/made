@@ -43,6 +43,8 @@
   --color-success-foreground: var(--success-foreground);
   --color-gold: var(--gold);
   --color-gold-hover: var(--gold-hover);
+  --color-gold-text: var(--gold-text);
+  --color-gold-soft: var(--gold-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -52,44 +54,68 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Made restaurant palette — warm cream, navy, gold */
+/**
+ * Made — palette sampled from the logo, not invented alongside it.
+ *
+ * The mark is two colours and nothing else: a gold ring, tree and heart
+ * (#c9943c, averaged over its pixels) and a cream wordmark (#f4e4c9). It
+ * carries no blue at all, which is why the previous navy is gone — a cold
+ * near-black next to a warm gold reads as two brands sharing a page. The dark
+ * tone here is an espresso pulled toward the gold's own hue, so the whole
+ * surface belongs to the mark.
+ *
+ * Every pair below was measured, not eyeballed. Two rules come out of that and
+ * both matter more than they look:
+ *
+ * 1. Text ON gold is always `--foreground` (5.84:1). White on this gold is
+ *    2.70:1 and fails outright — a warm mid gold is simply not a dark colour.
+ * 2. Gold AS text uses `--gold-text` (5.18:1 on the page), never `--gold`,
+ *    which is 2.48:1 and unreadable at any size. `--gold` is for fills,
+ *    borders and decoration, where no contrast minimum applies.
+ *
+ * `--border` is deliberately soft — those are decorative dividers. `--input`
+ * is much darker because a field's boundary is meaningful UI and has to clear
+ * 3:1 for someone to see where it is.
+ */
 :root {
-  --background: #f7f1e8;            /* warm cream */
-  --foreground: #1b2631;             /* navy dark */
-  --card: #fffdf9;                   /* off-white cards */
-  --card-foreground: #1b2631;
-  --popover: #fffdf9;
-  --popover-foreground: #1b2631;
-  --primary: #1b2631;                /* navy — main actions */
-  --primary-foreground: #f7f1e8;     /* cream text on navy */
-  --secondary: #ede5d8;              /* darker cream — subtle backgrounds */
-  --secondary-foreground: #1b2631;
-  --muted: #ede5d8;
-  --muted-foreground: #6b6b6b;       /* gray secondary text */
-  --accent: #dca76a;                 /* gold — brand accent */
-  --accent-foreground: #1b2631;      /* navy text on gold */
-  --destructive: #c0392b;            /* red */
-  --success: #5c7a3a;                /* green */
+  --background: #faf5ec;             /* warm cream, one step cleaner than the old page */
+  --foreground: #2b2118;             /* warm espresso — the logo has no navy in it */
+  --card: #ffffff;                   /* white cards, so food photography carries the page */
+  --card-foreground: #2b2118;
+  --popover: #ffffff;
+  --popover-foreground: #2b2118;
+  --primary: #2b2118;                /* espresso — main actions */
+  --primary-foreground: #faf5ec;     /* cream text on espresso */
+  --secondary: #f2e7d5;              /* the logo's cream — subtle backgrounds */
+  --secondary-foreground: #2b2118;
+  --muted: #f2e7d5;
+  --muted-foreground: #6e5f4a;       /* warm gray-brown, 5.69:1 on the page */
+  --accent: #c9943c;                 /* the logo's gold */
+  --accent-foreground: #2b2118;      /* espresso on gold — 5.84:1 */
+  --destructive: #b3382c;            /* warm red, 5.50:1 on the page */
+  --success: #4a7c3f;                /* olive green, 4.55:1 on the page */
   --success-foreground: #ffffff;
-  --gold: #dca76a;                   /* brand gold (alias) */
-  --gold-hover: #c8944f;             /* darker gold */
-  --border: #e8ded2;                 /* warm border */
-  --input: #e8ded2;
-  --ring: #dca76a;                   /* gold focus rings */
-  --chart-1: #dca76a;               /* gold */
-  --chart-2: #1b2631;               /* navy */
-  --chart-3: #5c7a3a;               /* green */
-  --chart-4: #c0392b;               /* red */
-  --chart-5: #6b6b6b;               /* gray */
-  --radius: 0.625rem;
-  --sidebar: #1b2631;               /* navy sidebar */
-  --sidebar-foreground: #f7f1e8;
-  --sidebar-primary: #dca76a;        /* gold highlights in sidebar */
-  --sidebar-primary-foreground: #1b2631;
-  --sidebar-accent: #2c3e50;         /* lighter navy for hover */
-  --sidebar-accent-foreground: #f7f1e8;
-  --sidebar-border: #2c3e50;
-  --sidebar-ring: #dca76a;
+  --gold: #c9943c;                   /* brand gold — FILLS, borders, decoration */
+  --gold-hover: #bb8730;             /* pressed gold, still 4.97:1 under espresso */
+  --gold-text: #8a5f1c;              /* gold as TEXT — the only readable one */
+  --gold-soft: #f6ead5;              /* gold at a whisper, for tints and badges */
+  --border: #e7d9c3;                 /* soft warm divider */
+  --input: #9c8560;                  /* field boundary — 3.54:1 on white */
+  --ring: #a87a24;                   /* focus ring — 3.84:1 on white */
+  --chart-1: #c9943c;               /* gold */
+  --chart-2: #2b2118;               /* espresso */
+  --chart-3: #4a7c3f;               /* green */
+  --chart-4: #b3382c;               /* red */
+  --chart-5: #6e5f4a;               /* warm gray */
+  --radius: 0.75rem;
+  --sidebar: #2b2118;               /* espresso sidebar */
+  --sidebar-foreground: #faf5ec;
+  --sidebar-primary: #c9943c;        /* gold highlights in sidebar */
+  --sidebar-primary-foreground: #2b2118;
+  --sidebar-accent: #3d3024;         /* lifted espresso for hover */
+  --sidebar-accent-foreground: #faf5ec;
+  --sidebar-border: #3d3024;
+  --sidebar-ring: #c9943c;
 }
 
 @layer base {

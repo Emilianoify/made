@@ -11,8 +11,11 @@ export default function StoreClosedBanner({ status }: StoreClosedBannerProps) {
   if (status.isOpen) return null;
 
   return (
-    <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex items-center gap-3">
-      <Clock className="text-destructive shrink-0" size={24} />
+    <div
+      role="status"
+      className="flex items-center gap-3 rounded-xl border border-destructive/25 bg-destructive/8 p-4"
+    >
+      <Clock className="shrink-0 text-destructive" size={24} aria-hidden="true" />
       <div>
         <p className="font-semibold text-foreground">
           Estamos cerrados en este momento
@@ -20,6 +23,10 @@ export default function StoreClosedBanner({ status }: StoreClosedBannerProps) {
         <p className="text-sm text-muted-foreground">
           {status.reason}
           {status.opensAt && ` · Abrimos a las ${status.opensAt}`}
+        </p>
+        {/* Browsing while closed is normal; say the cart survives so it is worth filling. */}
+        <p className="mt-1 text-sm text-muted-foreground">
+          Podés armar tu pedido igual — te lo guardamos para cuando abramos.
         </p>
       </div>
     </div>

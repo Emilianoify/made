@@ -11,15 +11,17 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     <div className="relative">
       <Search
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
         size={20}
+        aria-hidden="true"
       />
       <input
-        type="text"
+        type="search"
         placeholder="Buscar productos..."
+        aria-label="Buscar productos"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-card border border-border rounded-xl py-3 pl-10 pr-4 text-foreground focus:outline-none focus:ring-2 focus:ring-gold/40 transition-all font-medium"
+        className="w-full rounded-xl border border-input bg-card py-3 pr-4 pl-10 font-medium text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/40"
       />
     </div>
   );

@@ -11,29 +11,39 @@ interface NavbarProps {
 
 export default function Navbar({ totalItems, onCartOpen }: NavbarProps) {
   return (
-    <nav className="w-full bg-primary border-b-4 border-gold">
-      <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <nav className="w-full border-b-4 border-gold bg-primary">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3">
           <Image
             src={RESTAURANT.logo}
             loading="eager"
-            alt={`${RESTAURANT.name} Logo`}
+            alt=""
             width={64}
             height={64}
-            className="rounded-full object-contain"
+            className="size-14 rounded-full object-contain sm:size-16"
           />
-          <span className="text-primary-foreground text-2xl font-bold tracking-wide">
-            {RESTAURANT.name}
-          </span>
+          <div className="flex flex-col">
+            <span className="text-2xl leading-none font-bold tracking-wide text-primary-foreground">
+              {RESTAURANT.name}
+            </span>
+            {/* The tagline is on the mark itself; saying it out loud costs a line and buys the whole tone. */}
+            <span className="mt-1 text-[0.6875rem] tracking-[0.18em] text-gold uppercase">
+              Hecho por nosotros
+            </span>
+          </div>
         </div>
         <button
           onClick={onCartOpen}
-          className="relative text-gold hover:text-primary-foreground transition-colors cursor-pointer p-2"
-          aria-label="Abrir carrito"
+          className="relative cursor-pointer p-2 text-gold transition-colors hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-gold/50"
+          aria-label={
+            totalItems > 0
+              ? `Abrir carrito, ${totalItems} ${totalItems === 1 ? "producto" : "productos"}`
+              : "Abrir carrito"
+          }
         >
           <ShoppingCart size={28} />
           {totalItems > 0 && (
-            <span className="absolute top-0 right-0 bg-destructive text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+            <span className="absolute top-0 right-0 flex size-5 items-center justify-center rounded-full bg-gold text-xs font-bold tabular-nums text-accent-foreground">
               {totalItems}
             </span>
           )}
