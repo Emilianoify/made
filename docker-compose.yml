@@ -38,6 +38,20 @@ services:
     env_file: .env.docker
     command: pnpm db:deploy
     restart: "no"
+    # Migrations do not touch stored images, but this service is also how
+    # maintenance scripts are run (`docker compose run --rm migrate ...`), and
+    # `pnpm cleanup:orphans` compares the database against the upload
+    # directory. Without these two lines it resolved the development default
+    # inside the container, found nothing there, and reported a clean sweep
+    # while never looking at the real volume — a check that cannot fail is a
+    # check that cannot help.
+    #
+    # UPLOAD_DIR is repeated here rather than shared because it is set in the
+    # Dockerfile's runner stage, which this service does not use.
+    environment:
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - /var/www/made/uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
