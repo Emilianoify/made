@@ -15,6 +15,16 @@ ENV PATH="$PNPM_HOME:$PATH"
 # pnpm is pinned by the `packageManager` field in package.json; corepack reads
 # it and installs that exact version, so the image cannot drift from the lockfile.
 RUN corepack enable
+
+# Prisma's schema engine probes `openssl` to decide which build of itself to
+# load. Without the binary it cannot tell, warns loudly twice per CLI call and
+# defaults to openssl-1.1.x on an image that ships libssl3. Migrations happen
+# to survive that guess — which is worse than failing, because a red warning
+# that is not a problem teaches you to skim red warnings.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 
