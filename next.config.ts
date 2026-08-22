@@ -78,6 +78,25 @@ const nextConfig: NextConfig = {
    */
   output: "standalone",
 
+  /**
+   * Force libvips into the traced output.
+   *
+   * `sharp` loads its native addon through `require`, which the tracer
+   * follows and copies. That addon then loads `libvips-cpp.so` at the
+   * operating-system level with dlopen — a link no import statement
+   * describes, so it does not exist in the module graph the tracer walks.
+   * The result is an addon copied without the library it needs.
+   *
+   * It fails only in the standalone build, only at runtime, and only on the
+   * first upload: `node_modules` is complete everywhere else, so development
+   * and the build stage both work. The whole `@img` family is included rather
+   * than the one missing file, so a version bump that renames it does not
+   * quietly reintroduce this. The cost is a few tens of MB in the image.
+   */
+  outputFileTracingIncludes: {
+    "/api/upload": ["./node_modules/.pnpm/@img+*/**/*"],
+  },
+
   // Next advertises itself through `X-Powered-By` by default. It buys nothing
   // and hands an attacker the framework to look up known issues against.
   poweredByHeader: false,
