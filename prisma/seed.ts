@@ -31,10 +31,10 @@ const DEMO_PAYMENT_METHODS = ["Transferencia", "Mercado Pago"];
 // orders nobody is there to cook.
 const DEFAULT_BUSINESS_HOURS = Array.from({ length: 7 }, (_, dayOfWeek) => ({
   dayOfWeek,
-  openTime: "09:00",
-  closeTime: "23:00",
   isOpen: false,
 }));
+
+const DEFAULT_RANGE = { openTime: "09:00", closeTime: "23:00" };
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -201,6 +201,31 @@ async function main(): Promise<void> {
       count > 0
         ? `Business hours: created ${count} missing day(s), all closed by default.`
         : "Business hours: all 7 days already present, left untouched."
+    );
+
+    // A day with no window at all renders as an empty row the operator cannot
+    // edit into anything, so every day gets one to start from. Matched on
+    // "has no ranges" rather than on the createMany count: a day the client
+    // has already configured has ranges and is left exactly as it is, which
+    // keeps re-seeding non-destructive here too.
+    const daysWithoutRanges = await prisma.businessHours.findMany({
+      where: { ranges: { none: {} } },
+      select: { dayOfWeek: true },
+    });
+
+    if (daysWithoutRanges.length > 0) {
+      await prisma.businessHoursRange.createMany({
+        data: daysWithoutRanges.map((day) => ({
+          dayOfWeek: day.dayOfWeek,
+          ...DEFAULT_RANGE,
+        })),
+      });
+    }
+
+    console.log(
+      daysWithoutRanges.length > 0
+        ? `Business hours: added a default ${DEFAULT_RANGE.openTime}-${DEFAULT_RANGE.closeTime} window to ${daysWithoutRanges.length} day(s).`
+        : "Business hours: every day already has at least one window."
     );
 
     await seedPaymentMethods(prisma, seedDemo);

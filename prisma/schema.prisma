@@ -89,25 +89,62 @@ model PaymentMethod {
   @@map("payment_methods")
 }
 
+/// One row per weekday. `isOpen` is the switch the dashboard shows: turning a
+/// day off keeps its ranges so they can be turned back on without retyping.
 model BusinessHours {
   id        String  @id @default(cuid())
   dayOfWeek Int     @unique
-  openTime  String
-  closeTime String
   isOpen    Boolean @default(true)
 
+  ranges BusinessHoursRange[]
+
   @@map("business_hours")
+}
+
+/// A serving window. A day may have several — 10:00-14:00 and 20:00-02:00 is
+/// an ordinary split shift, and the old one-row-per-day model made that
+/// impossible at the database level, not just in the UI.
+///
+/// `closeTime <= openTime` means the window ends on the FOLLOWING calendar
+/// day. The relation between the two values carries that fact, so no flag can
+/// contradict them and no second date has to be stored. 20:00-02:00 crosses;
+/// 20:00-00:00 crosses and ends exactly at midnight.
+model BusinessHoursRange {
+  id        String @id @default(cuid())
+  dayOfWeek Int
+  openTime  String
+  closeTime String
+
+  day BusinessHours @relation(fields: [dayOfWeek], references: [dayOfWeek], onDelete: Cascade)
+
+  @@index([dayOfWeek])
+  @@map("business_hours_ranges")
 }
 
 model ScheduleException {
   id        String   @id @default(cuid())
   date      DateTime @db.Date
   isOpen    Boolean  @default(false)
-  openTime  String?
-  closeTime String?
   reason    String?
   createdAt DateTime @default(now())
 
+  ranges ScheduleExceptionRange[]
+
   @@unique([date])
   @@map("schedule_exceptions")
+}
+
+/// Same shape and the same midnight rule as BusinessHoursRange. Exceptions
+/// need split windows for the same reason weekdays do — a holiday that opens
+/// only for lunch and again at night is the normal case, not the exotic one.
+model ScheduleExceptionRange {
+  id          String @id @default(cuid())
+  exceptionId String
+  openTime    String
+  closeTime   String
+
+  exception ScheduleException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+
+  @@index([exceptionId])
+  @@map("schedule_exception_ranges")
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createScheduleExceptionSchema } from "@/schemas/hours";
 import { findAllExceptions, createException } from "@/lib/db/hours";
 import { requireAdmin } from "@/lib/api-guard";
-import { toISOString, toDateString } from "@/lib/serialize";
+import { toISOString, toDateString, toTimeRange } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, ScheduleException } from "@/types";
 
@@ -13,10 +13,9 @@ function serializeException(
     id: e.id,
     date: toDateString(e.date),
     isOpen: e.isOpen,
-    openTime: e.openTime,
-    closeTime: e.closeTime,
     reason: e.reason,
     createdAt: toISOString(e.createdAt),
+    ranges: e.ranges.map(toTimeRange),
   };
 }
 
@@ -48,24 +47,12 @@ export async function POST(request: Request) {
   const exception = await createException({
     date: dateObj,
     isOpen: parsed.data.isOpen,
-    openTime: parsed.data.openTime,
-    closeTime: parsed.data.closeTime,
     reason: parsed.data.reason,
+    ranges: parsed.data.ranges,
   });
 
   return NextResponse.json<ApiResponse<ScheduleException>>(
-    {
-      success: true,
-      data: {
-        id: exception.id,
-        date: toDateString(exception.date),
-        isOpen: exception.isOpen,
-        openTime: exception.openTime,
-        closeTime: exception.closeTime,
-        reason: exception.reason,
-        createdAt: toISOString(exception.createdAt),
-      },
-    },
+    { success: true, data: serializeException(exception) },
     { status: 201 }
   );
 }

@@ -5,16 +5,18 @@ import {
   bulkUpdateBusinessHours,
 } from "@/lib/db/hours";
 import { requireAdmin } from "@/lib/api-guard";
+import { toTimeRange } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, BusinessHours } from "@/types";
 
-function serializeHours(h: Awaited<ReturnType<typeof findAllBusinessHours>>[number]): BusinessHours {
+function serializeHours(
+  h: Awaited<ReturnType<typeof findAllBusinessHours>>[number]
+): BusinessHours {
   return {
     id: h.id,
     dayOfWeek: h.dayOfWeek,
-    openTime: h.openTime,
-    closeTime: h.closeTime,
     isOpen: h.isOpen,
+    ranges: h.ranges.map(toTimeRange),
   };
 }
 

@@ -25,43 +25,155 @@ import { Separator } from "@/components/ui/separator";
 import PageHeader from "@/components/admin/page-header";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { crossesMidnight } from "@/lib/time-range";
 import { DAY_NAMES } from "@/constants/days";
+import {
+  MAX_RANGES_PER_DAY,
+  NEW_RANGE_OPEN_TIME,
+  NEW_RANGE_CLOSE_TIME,
+} from "@/constants/hours";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
-import type { BusinessHours, ScheduleException } from "@/types/hours";
+import type { BusinessHours, ScheduleException, TimeRange } from "@/types/hours";
 import type { ApiResponse } from "@/types/api";
+
+/** Windows are edited positionally and sent without ids; the server replaces them. */
+interface RangeForm {
+  openTime: string;
+  closeTime: string;
+}
 
 interface HoursForm {
   dayOfWeek: number;
-  openTime: string;
-  closeTime: string;
   isOpen: boolean;
+  ranges: RangeForm[];
 }
 
 interface ExceptionForm {
   date: string;
   isOpen: boolean;
-  openTime: string;
-  closeTime: string;
+  ranges: RangeForm[];
   reason: string;
 }
 
 const EMPTY_EXCEPTION: ExceptionForm = {
   date: "",
   isOpen: false,
-  openTime: "",
-  closeTime: "",
+  ranges: [],
   reason: "",
 };
 
+function newRange(): RangeForm {
+  return { openTime: NEW_RANGE_OPEN_TIME, closeTime: NEW_RANGE_CLOSE_TIME };
+}
+
+function toRangeForm(range: TimeRange): RangeForm {
+  return { openTime: range.openTime, closeTime: range.closeTime };
+}
+
+/** A half-typed window is not a claim about midnight, so do not label it as one. */
+function showsNextDayBadge(range: RangeForm): boolean {
+  return Boolean(range.openTime && range.closeTime && crossesMidnight(range));
+}
+
+function formatRange(range: TimeRange): string {
+  const suffix = crossesMidnight(range) ? " (+1)" : "";
+  return `${range.openTime} — ${range.closeTime}${suffix}`;
+}
+
+// ─── Range editor ─────────────────────────────────────────
+
+interface RangeListEditorProps {
+  ranges: RangeForm[];
+  disabled?: boolean;
+  /** Blocks deleting the final window where one is mandatory. */
+  requireAtLeastOne?: boolean;
+  onChange: (index: number, field: keyof RangeForm, value: string) => void;
+  onAdd: () => void;
+  onRemove: (index: number) => void;
+}
+
+function RangeListEditor({
+  ranges,
+  disabled = false,
+  requireAtLeastOne = false,
+  onChange,
+  onAdd,
+  onRemove,
+}: RangeListEditorProps) {
+  const atLimit = ranges.length >= MAX_RANGES_PER_DAY;
+  const lastOneIsLocked = requireAtLeastOne && ranges.length === 1;
+
+  return (
+    <div className="flex flex-col gap-2">
+      {ranges.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Sin franjas configuradas.
+        </p>
+      )}
+
+      {ranges.map((range, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <Input
+            type="time"
+            aria-label="Apertura"
+            value={range.openTime}
+            disabled={disabled}
+            onChange={(e) => onChange(index, "openTime", e.target.value)}
+            className="w-28"
+          />
+          <span className="text-sm text-muted-foreground">—</span>
+          <Input
+            type="time"
+            aria-label="Cierre"
+            value={range.closeTime}
+            disabled={disabled}
+            onChange={(e) => onChange(index, "closeTime", e.target.value)}
+            className="w-28"
+          />
+
+          {showsNextDayBadge(range) && (
+            <Badge variant="secondary" title="Cierra al día siguiente">
+              +1 día
+            </Badge>
+          )}
+
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Quitar franja"
+            disabled={disabled || lastOneIsLocked}
+            onClick={() => onRemove(index)}
+          >
+            <Trash2 size={14} />
+          </Button>
+        </div>
+      ))}
+
+      {!atLimit && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          disabled={disabled}
+          onClick={onAdd}
+        >
+          <Plus size={14} data-icon="inline-start" />
+          Agregar franja
+        </Button>
+      )}
+    </div>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────
+
 export default function HoursPage() {
-  // Business hours state
   const [hours, setHours] = useState<HoursForm[]>([]);
   const [hoursLoading, setHoursLoading] = useState(true);
   const [hoursSaving, setHoursSaving] = useState(false);
   const [hoursMsg, setHoursMsg] = useState<string | null>(null);
 
-  // Exceptions state
   const [exceptions, setExceptions] = useState<ScheduleException[]>([]);
   const [exceptionsLoading, setExceptionsLoading] = useState(true);
   const [exDialogOpen, setExDialogOpen] = useState(false);
@@ -79,9 +191,8 @@ export default function HoursPage() {
         setHours(
           res.data.data.map((h) => ({
             dayOfWeek: h.dayOfWeek,
-            openTime: h.openTime,
-            closeTime: h.closeTime,
             isOpen: h.isOpen,
+            ranges: h.ranges.map(toRangeForm),
           }))
         );
       }
@@ -108,15 +219,51 @@ export default function HoursPage() {
     fetchExceptions();
   }, [fetchHours, fetchExceptions]);
 
-  // ─── Business Hours handlers ──────────────────────────
+  // ─── Business hours handlers ──────────────────────────
 
-  function updateHour(dayOfWeek: number, field: keyof HoursForm, value: string | boolean) {
+  function mutateDay(dayOfWeek: number, change: (day: HoursForm) => HoursForm) {
     setHours((prev) =>
-      prev.map((h) =>
-        h.dayOfWeek === dayOfWeek ? { ...h, [field]: value } : h
-      )
+      prev.map((day) => (day.dayOfWeek === dayOfWeek ? change(day) : day))
     );
     setHoursMsg(null);
+  }
+
+  function setDayOpen(dayOfWeek: number, isOpen: boolean) {
+    mutateDay(dayOfWeek, (day) => ({
+      ...day,
+      isOpen,
+      // Turning a day on with nothing configured would fail validation on
+      // save, so give it something editable rather than an error later.
+      ranges: isOpen && day.ranges.length === 0 ? [newRange()] : day.ranges,
+    }));
+  }
+
+  function changeDayRange(
+    dayOfWeek: number,
+    index: number,
+    field: keyof RangeForm,
+    value: string
+  ) {
+    mutateDay(dayOfWeek, (day) => ({
+      ...day,
+      ranges: day.ranges.map((range, i) =>
+        i === index ? { ...range, [field]: value } : range
+      ),
+    }));
+  }
+
+  function addDayRange(dayOfWeek: number) {
+    mutateDay(dayOfWeek, (day) => ({
+      ...day,
+      ranges: [...day.ranges, newRange()],
+    }));
+  }
+
+  function removeDayRange(dayOfWeek: number, index: number) {
+    mutateDay(dayOfWeek, (day) => ({
+      ...day,
+      ranges: day.ranges.filter((_, i) => i !== index),
+    }));
   }
 
   async function saveHours() {
@@ -153,12 +300,20 @@ export default function HoursPage() {
     setExForm({
       date: ex.date,
       isOpen: ex.isOpen,
-      openTime: ex.openTime ?? "",
-      closeTime: ex.closeTime ?? "",
+      ranges: ex.ranges.map(toRangeForm),
       reason: ex.reason ?? "",
     });
     setExError(null);
     setExDialogOpen(true);
+  }
+
+  function changeExRange(index: number, field: keyof RangeForm, value: string) {
+    setExForm((prev) => ({
+      ...prev,
+      ranges: prev.ranges.map((range, i) =>
+        i === index ? { ...range, [field]: value } : range
+      ),
+    }));
   }
 
   async function handleExSubmit() {
@@ -169,30 +324,27 @@ export default function HoursPage() {
       const payload = {
         date: exForm.date,
         isOpen: exForm.isOpen,
-        openTime: exForm.openTime || undefined,
-        closeTime: exForm.closeTime || undefined,
+        // A closed date cannot carry windows, and the server rejects that
+        // combination rather than quietly ignoring it.
+        ranges: exForm.isOpen ? exForm.ranges : [],
         reason: exForm.reason || undefined,
       };
 
-      if (editingEx) {
-        const res = await api.patch<ApiResponse<ScheduleException>>(
-          `/hours/exceptions/${editingEx.id}`,
-          payload
-        );
-        if (!res.data.success) {
-          setExError(res.data.error);
-          return;
-        }
-      } else {
-        const res = await api.post<ApiResponse<ScheduleException>>(
-          "/hours/exceptions",
-          payload
-        );
-        if (!res.data.success) {
-          setExError(res.data.error);
-          return;
-        }
+      const res = editingEx
+        ? await api.patch<ApiResponse<ScheduleException>>(
+            `/hours/exceptions/${editingEx.id}`,
+            payload
+          )
+        : await api.post<ApiResponse<ScheduleException>>(
+            "/hours/exceptions",
+            payload
+          );
+
+      if (!res.data.success) {
+        setExError(res.data.error);
+        return;
       }
+
       setExDialogOpen(false);
       fetchExceptions();
     } catch (err) {
@@ -231,7 +383,7 @@ export default function HoursPage() {
         description="Configurá los horarios de atención y excepciones"
       />
 
-      {/* ── Business Hours ─────────────────────────────── */}
+      {/* ── Business hours ─────────────────────────────── */}
       <section className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-foreground">
@@ -248,67 +400,55 @@ export default function HoursPage() {
           </div>
         </div>
 
-        <div className="border border-border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-32">Día</TableHead>
-                <TableHead className="w-32">Apertura</TableHead>
-                <TableHead className="w-32">Cierre</TableHead>
-                <TableHead className="w-24">Abierto</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {hours.map((h) => (
-                <TableRow key={h.dayOfWeek}>
-                  <TableCell className="font-medium">
-                    {DAY_NAMES[h.dayOfWeek]}
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      type="time"
-                      value={h.openTime}
-                      onChange={(e) =>
-                        updateHour(h.dayOfWeek, "openTime", e.target.value)
-                      }
-                      className="w-28"
-                      disabled={!h.isOpen}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      type="time"
-                      value={h.closeTime}
-                      onChange={(e) =>
-                        updateHour(h.dayOfWeek, "closeTime", e.target.value)
-                      }
-                      className="w-28"
-                      disabled={!h.isOpen}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Switch
-                      checked={h.isOpen}
-                      onCheckedChange={(checked) =>
-                        updateHour(h.dayOfWeek, "isOpen", checked)
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Un día puede tener varias franjas. Si el cierre es anterior a la
+          apertura, la franja termina al día siguiente — 20:00 a 02:00 se marca
+          con <span className="font-medium text-foreground">+1 día</span>.
+        </p>
+
+        <div className="flex flex-col gap-3">
+          {hours.map((day) => (
+            <div
+              key={day.dayOfWeek}
+              className="rounded-lg border border-border p-4"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="font-medium">{DAY_NAMES[day.dayOfWeek]}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    {day.isOpen ? "Abierto" : "Cerrado"}
+                  </span>
+                  <Switch
+                    checked={day.isOpen}
+                    aria-label={`Abierto los ${DAY_NAMES[day.dayOfWeek]}`}
+                    onCheckedChange={(checked) =>
+                      setDayOpen(day.dayOfWeek, checked)
+                    }
+                  />
+                </div>
+              </div>
+
+              <RangeListEditor
+                ranges={day.ranges}
+                disabled={!day.isOpen}
+                requireAtLeastOne={day.isOpen}
+                onChange={(index, field, value) =>
+                  changeDayRange(day.dayOfWeek, index, field, value)
+                }
+                onAdd={() => addDayRange(day.dayOfWeek)}
+                onRemove={(index) => removeDayRange(day.dayOfWeek, index)}
+              />
+            </div>
+          ))}
         </div>
       </section>
 
       <Separator className="mb-8" />
 
-      {/* ── Schedule Exceptions ────────────────────────── */}
+      {/* ── Schedule exceptions ────────────────────────── */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">
-            Excepciones
-          </h2>
+          <h2 className="text-lg font-semibold text-foreground">Excepciones</h2>
           <Button onClick={openCreateException} size="sm">
             <Plus size={14} data-icon="inline-start" />
             Nueva excepción
@@ -348,9 +488,11 @@ export default function HoursPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {ex.isOpen && ex.openTime && ex.closeTime
-                      ? `${ex.openTime} — ${ex.closeTime}`
-                      : "—"}
+                    {!ex.isOpen
+                      ? "—"
+                      : ex.ranges.length === 0
+                        ? "Horario habitual"
+                        : ex.ranges.map(formatRange).join(" · ")}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {ex.reason || "—"}
@@ -380,7 +522,7 @@ export default function HoursPage() {
         </div>
       </section>
 
-      {/* ── Exception Dialog ──────────────────────────── */}
+      {/* ── Exception dialog ──────────────────────────── */}
       <Dialog open={exDialogOpen} onOpenChange={setExDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -419,35 +561,27 @@ export default function HoursPage() {
             </div>
 
             {exForm.isOpen && (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="ex-open">Apertura</Label>
-                  <Input
-                    id="ex-open"
-                    type="time"
-                    value={exForm.openTime}
-                    onChange={(e) =>
-                      setExForm((prev) => ({
-                        ...prev,
-                        openTime: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="ex-close">Cierre</Label>
-                  <Input
-                    id="ex-close"
-                    type="time"
-                    value={exForm.closeTime}
-                    onChange={(e) =>
-                      setExForm((prev) => ({
-                        ...prev,
-                        closeTime: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
+              <div className="flex flex-col gap-2">
+                <Label>Franjas horarias</Label>
+                <RangeListEditor
+                  ranges={exForm.ranges}
+                  onChange={changeExRange}
+                  onAdd={() =>
+                    setExForm((prev) => ({
+                      ...prev,
+                      ranges: [...prev.ranges, newRange()],
+                    }))
+                  }
+                  onRemove={(index) =>
+                    setExForm((prev) => ({
+                      ...prev,
+                      ranges: prev.ranges.filter((_, i) => i !== index),
+                    }))
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Sin franjas, este día usa el horario habitual de la semana.
+                </p>
               </div>
             )}
 
@@ -464,10 +598,7 @@ export default function HoursPage() {
             </div>
 
             <div className="flex justify-end gap-2 mt-2">
-              <Button
-                variant="outline"
-                onClick={() => setExDialogOpen(false)}
-              >
+              <Button variant="outline" onClick={() => setExDialogOpen(false)}>
                 Cancelar
               </Button>
               <Button onClick={handleExSubmit} disabled={exSubmitting}>

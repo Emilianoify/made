@@ -1,53 +1,71 @@
 import { prisma } from "@/lib/prisma";
 
+/** Ranges always come back in opening order, which is also display order. */
+const withRanges = {
+  ranges: { orderBy: { openTime: "asc" } },
+} as const;
+
 export function findAllBusinessHours() {
   return prisma.businessHours.findMany({
     orderBy: { dayOfWeek: "asc" },
+    include: withRanges,
   });
 }
 
 export function findBusinessHoursByDay(dayOfWeek: number) {
-  return prisma.businessHours.findUnique({ where: { dayOfWeek } });
-}
-
-export function updateBusinessHours(
-  dayOfWeek: number,
-  data: { openTime: string; closeTime: string; isOpen: boolean }
-) {
-  return prisma.businessHours.update({
+  return prisma.businessHours.findUnique({
     where: { dayOfWeek },
-    data,
+    include: withRanges,
   });
 }
 
-export function bulkUpdateBusinessHours(
-  hours: Array<{
-    dayOfWeek: number;
-    openTime: string;
-    closeTime: string;
-    isOpen: boolean;
-  }>
-) {
-  // Upsert rather than update: a missing day would otherwise abort the whole
-  // transaction with a "record not found" error instead of just creating it.
-  return prisma.$transaction(
-    hours.map((h) =>
-      prisma.businessHours.upsert({
-        where: { dayOfWeek: h.dayOfWeek },
-        update: {
-          openTime: h.openTime,
-          closeTime: h.closeTime,
-          isOpen: h.isOpen,
-        },
-        create: {
-          dayOfWeek: h.dayOfWeek,
-          openTime: h.openTime,
-          closeTime: h.closeTime,
-          isOpen: h.isOpen,
-        },
-      })
-    )
-  );
+export interface BusinessHoursDayInput {
+  dayOfWeek: number;
+  isOpen: boolean;
+  ranges: Array<{ openTime: string; closeTime: string }>;
+}
+
+/**
+ * Replaces the whole weekly schedule in one transaction.
+ *
+ * Each day's ranges are deleted and recreated rather than diffed. The client
+ * always sends the complete set for every day, so a diff would buy nothing and
+ * would leave rows behind the moment a match went wrong — and an orphaned
+ * range silently reopens the shop at a time nobody configured.
+ *
+ * The upsert on the day row matters for the same reason it did before: a
+ * missing weekday would abort the transaction with "record not found" instead
+ * of simply being created.
+ */
+export function bulkUpdateBusinessHours(days: BusinessHoursDayInput[]) {
+  return prisma.$transaction(async (tx) => {
+    for (const day of days) {
+      await tx.businessHours.upsert({
+        where: { dayOfWeek: day.dayOfWeek },
+        update: { isOpen: day.isOpen },
+        create: { dayOfWeek: day.dayOfWeek, isOpen: day.isOpen },
+      });
+
+      await tx.businessHoursRange.deleteMany({
+        where: { dayOfWeek: day.dayOfWeek },
+      });
+
+      if (day.ranges.length > 0) {
+        await tx.businessHoursRange.createMany({
+          data: day.ranges.map((range) => ({
+            dayOfWeek: day.dayOfWeek,
+            openTime: range.openTime,
+            closeTime: range.closeTime,
+          })),
+        });
+      }
+    }
+
+    return tx.businessHours.findMany({
+      orderBy: { dayOfWeek: "asc" },
+      include: withRanges,
+    });
+  });
 }
 
 // ─── Schedule Exceptions ────────────────────────────────
@@ -55,34 +73,65 @@ export function bulkUpdateBusinessHours(
 export function findAllExceptions() {
   return prisma.scheduleException.findMany({
     orderBy: { date: "asc" },
+    include: withRanges,
   });
 }
 
 export function findExceptionByDate(date: Date) {
-  return prisma.scheduleException.findUnique({ where: { date } });
+  return prisma.scheduleException.findUnique({
+    where: { date },
+    include: withRanges,
+  });
 }
 
 export function createException(data: {
   date: Date;
   isOpen: boolean;
-  openTime?: string;
-  closeTime?: string;
   reason?: string;
+  ranges: Array<{ openTime: string; closeTime: string }>;
 }) {
-  return prisma.scheduleException.create({ data });
+  return prisma.scheduleException.create({
+    data: {
+      date: data.date,
+      isOpen: data.isOpen,
+      reason: data.reason,
+      ranges: { create: data.ranges },
+    },
+    include: withRanges,
+  });
 }
 
+/**
+ * `ranges` is optional and absent means "leave them alone", which is what a
+ * PATCH that only changes the reason should do. Passing an empty array is a
+ * different instruction — it clears them — and the two must not collapse into
+ * one, or editing a note would wipe the schedule.
+ */
 export function updateException(
   id: string,
   data: {
     date?: Date;
     isOpen?: boolean;
-    openTime?: string | null;
-    closeTime?: string | null;
     reason?: string | null;
+    ranges?: Array<{ openTime: string; closeTime: string }>;
   }
 ) {
-  return prisma.scheduleException.update({ where: { id }, data });
+  return prisma.$transaction(async (tx) => {
+    if (data.ranges) {
+      await tx.scheduleExceptionRange.deleteMany({ where: { exceptionId: id } });
+    }
+
+    return tx.scheduleException.update({
+      where: { id },
+      data: {
+        date: data.date,
+        isOpen: data.isOpen,
+        reason: data.reason,
+        ...(data.ranges ? { ranges: { create: data.ranges } } : {}),
+      },
+      include: withRanges,
+    });
+  });
 }
 
 export function deleteException(id: string) {

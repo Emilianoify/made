@@ -2,12 +2,25 @@ import { NextResponse } from "next/server";
 import { updateScheduleExceptionSchema } from "@/schemas/hours";
 import { updateException, deleteException } from "@/lib/db/hours";
 import { requireAdmin } from "@/lib/api-guard";
-import { toISOString, toDateString } from "@/lib/serialize";
+import { toISOString, toDateString, toTimeRange } from "@/lib/serialize";
 import { prisma } from "@/lib/prisma";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, ScheduleException } from "@/types";
 
 type RouteParams = { params: Promise<{ id: string }> };
+
+function serializeException(
+  e: Awaited<ReturnType<typeof updateException>>
+): ScheduleException {
+  return {
+    id: e.id,
+    date: toDateString(e.date),
+    isOpen: e.isOpen,
+    reason: e.reason,
+    createdAt: toISOString(e.createdAt),
+    ranges: e.ranges.map(toTimeRange),
+  };
+}
 
 export async function PATCH(request: Request, { params }: RouteParams) {
   const guard = await requireAdmin();
@@ -32,12 +45,18 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     );
   }
 
+  // `ranges` is forwarded only when the request actually carried it. Absent
+  // means "leave the windows alone"; an empty array means "clear them". The
+  // two must not be flattened into one, or renaming a reason would erase the
+  // schedule attached to it.
   const updateData: Parameters<typeof updateException>[1] = {
     isOpen: parsed.data.isOpen,
-    openTime: parsed.data.openTime,
-    closeTime: parsed.data.closeTime,
     reason: parsed.data.reason,
   };
+
+  if (parsed.data.ranges !== undefined) {
+    updateData.ranges = parsed.data.ranges;
+  }
 
   if (parsed.data.date) {
     updateData.date = new Date(parsed.data.date + "T00:00:00.000Z");
@@ -47,15 +66,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
   return NextResponse.json<ApiResponse<ScheduleException>>({
     success: true,
-    data: {
-      id: updated.id,
-      date: toDateString(updated.date),
-      isOpen: updated.isOpen,
-      openTime: updated.openTime,
-      closeTime: updated.closeTime,
-      reason: updated.reason,
-      createdAt: toISOString(updated.createdAt),
-    },
+    data: serializeException(updated),
   });
 }
 
