@@ -61,9 +61,15 @@ function SelectContent({
   children,
   side = "bottom",
   sideOffset = 4,
-  align = "center",
+  align = "start",
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  // Base UI's macOS-style behaviour: it moves the popup so the SELECTED item
+  // sits on top of the trigger, covering it. That is faithful to a native
+  // desktop select and wrong for this dashboard, where it reads as the list
+  // rendering over its own field. `false` drops the popup below the trigger
+  // like an ordinary web dropdown, which is also what `side` and `sideOffset`
+  // above already describe.
+  alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
