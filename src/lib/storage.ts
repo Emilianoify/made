@@ -48,6 +48,28 @@ function resolveKeyPath(publicId: string): string | null {
 // ─── Upload ──────────────────────────────────────────────
 
 /**
+ * Raised when the sharp re-encode fails, which is usually the client sending
+ * something that is not an image.
+ *
+ * "Usually" is deliberate: sharp is loaded lazily in the standalone build, so
+ * a missing native library surfaces from the same call as a corrupt JPEG and
+ * cannot be told apart from it here without matching on error strings. That
+ * is why `cause` is carried rather than discarded — the caller logs it, and
+ * the log is what separates the two. Losing it is how a missing libvips once
+ * read as "verify that it is a valid JPG, PNG or WebP".
+ *
+ * Everything after the re-encode — mkdir, write, rename — propagates as
+ * itself. Those are storage failures and never the client's fault.
+ */
+export class ImageDecodeError extends Error {
+  constructor(cause: unknown) {
+    super("The uploaded bytes could not be re-encoded");
+    this.name = "ImageDecodeError";
+    this.cause = cause;
+  }
+}
+
+/**
  * Normalises and stores an image, returning its public URL and public id.
  *
  * The re-encode is not just a size optimisation — it is the real content
@@ -55,21 +77,36 @@ function resolveKeyPath(publicId: string): string | null {
  * decode is not an image, and re-encoding strips EXIF (phone photos carry GPS
  * coordinates) along with any payload smuggled in a polyglot file.
  *
- * Throws if the buffer is not a decodable image; the caller maps that to 400.
+ * Throws `ImageDecodeError` if the buffer is not a decodable image; the
+ * caller maps that to 400. Anything else that goes wrong here is a storage
+ * failure and propagates as itself.
  */
+/**
+ * Isolated so the try wraps the re-encode and nothing else. A failure writing
+ * the file afterwards is not the client's problem and must not be reported as
+ * a bad image.
+ */
+async function encodeToWebp(input: Buffer) {
+  try {
+    return await sharp(input)
+      // Applies the EXIF orientation flag before it is stripped, so portrait
+      // phone photos are not stored sideways.
+      .rotate()
+      .resize({
+        width: IMAGE_MAX_DIMENSION,
+        height: IMAGE_MAX_DIMENSION,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: IMAGE_WEBP_QUALITY })
+      .toBuffer({ resolveWithObject: true });
+  } catch (error) {
+    throw new ImageDecodeError(error);
+  }
+}
+
 export async function uploadImage(input: Buffer): Promise<StoredImage> {
-  const output = await sharp(input)
-    // Applies the EXIF orientation flag before it is stripped, so portrait
-    // phone photos are not stored sideways.
-    .rotate()
-    .resize({
-      width: IMAGE_MAX_DIMENSION,
-      height: IMAGE_MAX_DIMENSION,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: IMAGE_WEBP_QUALITY })
-    .toBuffer({ resolveWithObject: true });
+  const output = await encodeToWebp(input);
 
   const dir = getUploadDir();
   await mkdir(dir, { recursive: true });

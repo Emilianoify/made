@@ -54,6 +54,8 @@ export const ERROR_MESSAGES = {
   IMAGE_NOT_FOUND_STORAGE: "Imagen no encontrada",
   IMAGE_NOT_DECODABLE:
     "No pudimos procesar la imagen. Verificá que sea un JPG, PNG o WebP válido.",
+  IMAGE_STORAGE_FAILED:
+    "No pudimos guardar la imagen. El problema es del servidor, no de tu archivo.",
   UPLOAD_INVALID_TYPE: "Tipo de archivo no permitido. Usá JPG, PNG o WebP",
   UPLOAD_FILE_TOO_LARGE: "El archivo supera el límite de 10 MB",
   UPLOAD_FAILED: "Error al subir la imagen. Intentá de nuevo.",

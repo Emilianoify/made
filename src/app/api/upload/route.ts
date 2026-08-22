@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { uploadImage, deleteImage } from "@/lib/storage";
+import { uploadImage, deleteImage, ImageDecodeError } from "@/lib/storage";
 import { uploadFileSchema, deleteImageSchema } from "@/schemas/upload.schema";
 import { requireAdmin } from "@/lib/api-guard";
 import { RATE_LIMITS } from "@/constants/rate-limit";
@@ -42,13 +42,27 @@ export async function POST(request: Request) {
   // The schema checked the *declared* MIME type, which the client controls.
   // The re-encode below is the real check: anything sharp cannot decode is
   // not an image, whatever the request claimed.
+  //
+  // Both branches log. This catch used to swallow the error entirely and
+  // answer 400 "not a valid image" for every failure, storage included — so a
+  // server-side fault was reported to the operator as a corrupt file, and the
+  // only copy of the real cause was discarded on the way out.
   let result: StoredImage;
   try {
     result = await uploadImage(buffer);
-  } catch {
+  } catch (error) {
+    if (error instanceof ImageDecodeError) {
+      console.warn("[upload] could not re-encode the submitted file", error.cause);
+      return NextResponse.json<ApiResponse<never>>(
+        { success: false, error: ERROR_MESSAGES.IMAGE_NOT_DECODABLE },
+        { status: 400 }
+      );
+    }
+
+    console.error("[upload] could not store the image", error);
     return NextResponse.json<ApiResponse<never>>(
-      { success: false, error: ERROR_MESSAGES.IMAGE_NOT_DECODABLE },
-      { status: 400 }
+      { success: false, error: ERROR_MESSAGES.IMAGE_STORAGE_FAILED },
+      { status: 500 }
     );
   }
 
