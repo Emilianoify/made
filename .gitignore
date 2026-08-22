@@ -35,8 +35,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-# ...except the documented template, which holds placeholders only.
+# ...except the documented templates, which hold placeholders only.
 !.env.example
+!.env.docker.example
 
 # vercel
 .vercel

@@ -1,0 +1,48 @@
+# Everything listed here is excluded from the build context — the tarball sent
+# to the daemon before the first instruction runs. Two reasons it matters:
+# a smaller context is a faster build, and anything NOT excluded can end up
+# baked into an image layer forever.
+
+# Never ship secrets into an image. A layer is not deleted by a later RUN rm;
+# it stays in the history and travels with the image.
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Reinstalled inside the image for the correct platform. Copying a Windows
+# node_modules into a Linux container ships broken native binaries.
+node_modules
+
+# Build outputs — regenerated in the builder stage.
+.next
+out
+build
+src/generated
+*.tsbuildinfo
+
+# Development-only uploads. Production writes to the mounted volume.
+public/uploads
+
+# Version control and tooling state.
+.git
+.gitignore
+.github
+.vscode
+.idea
+.claude
+.codegraph
+.atl
+.vercel
+
+# Documentation and local scaffolding — nothing the runtime reads.
+README.md
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+.pnpm-debug.log*

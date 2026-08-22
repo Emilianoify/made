@@ -1,0 +1,71 @@
+# ─────────────────────────────────────────────────────────
+# made — single-VPS deployment.
+#
+# This machine already serves another application through nginx + pm2. Nothing
+# here touches that setup: the containers publish one loopback port, and nginx
+# proxies to it like it would to any local process.
+# ─────────────────────────────────────────────────────────
+
+name: made
+
+services:
+  # A database of its own rather than the PostgreSQL instance already running
+  # on the host. Inside a container `127.0.0.1` is the container itself, so
+  # reaching the host's PostgreSQL would mean making it listen beyond loopback
+  # — widening access to the other application's data so this one can connect.
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: .env.docker
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # No `ports:` mapping, deliberately. The database is reachable over the
+    # project network by service name and from nowhere else — not from the
+    # host, not from the internet.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Migrations are a deploy step, not something the application does while
+  # booting. Two app replicas racing `migrate deploy` at startup is a real way
+  # to corrupt a schema; a job that must exit 0 before the app starts is not.
+  migrate:
+    build:
+      context: .
+      target: builder
+    env_file: .env.docker
+    command: pnpm db:deploy
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    env_file: .env.docker
+    ports:
+      # Bound to loopback so only nginx can reach it. Writing "3001:3000" here
+      # would publish the port on every interface — and Docker's own iptables
+      # chain is evaluated before ufw, so the firewall would report the port as
+      # blocked while the internet talked to it directly.
+      - "127.0.0.1:3001:3000"
+    volumes:
+      # A bind mount rather than a named volume, because nginx runs on the host
+      # and serves these files directly. Create it before the first start:
+      #   sudo mkdir -p /var/www/made/uploads
+      #   sudo chown -R 1000:1000 /var/www/made/uploads
+      # uid 1000 is the `node` user the container runs as.
+      - /var/www/made/uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

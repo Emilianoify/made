@@ -66,6 +66,18 @@ function buildContentSecurityPolicy(): string {
 }
 
 const nextConfig: NextConfig = {
+  /**
+   * Emit a self-contained server under `.next/standalone`.
+   *
+   * Next traces the modules the server actually reaches and copies only those,
+   * so the runtime image carries a pruned `node_modules` instead of the whole
+   * dependency tree — roughly 200 MB rather than well over a gigabyte. That
+   * matters on a small VPS where images accumulate on a 38 GB disk.
+   *
+   * The output is started with `node server.js`, not `next start`.
+   */
+  output: "standalone",
+
   // Next advertises itself through `X-Powered-By` by default. It buys nothing
   // and hands an attacker the framework to look up known issues against.
   poweredByHeader: false,
