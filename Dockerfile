@@ -24,7 +24,13 @@ WORKDIR /app
 # its config come along because `postinstall` runs `prisma generate`, which
 # fails without them.
 FROM base AS deps
-COPY package.json pnpm-lock.yaml prisma.config.ts ./
+# pnpm-workspace.yaml carries the `allowBuilds` decisions — which dependencies
+# may run install scripts. pnpm refuses to guess: leave the file out and the
+# install fails with ERR_PNPM_IGNORED_BUILDS rather than quietly shipping a
+# native module that was never compiled. `argon2` is the one that needs it.
+# .npmrc holds `engine-strict`, and both belong here so the install inside the
+# image resolves exactly as it does on a developer machine.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc prisma.config.ts ./
 COPY prisma ./prisma
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
