@@ -52,7 +52,11 @@ const scheduleExceptionShape = z.object({
   // that is "we are open as usual on this date", and the regular weekly hours
   // answer for it. Requiring windows here would force the operator to retype
   // the normal schedule to say nothing changed.
-  ranges: rangesSchema.default([]),
+  //
+  // No default lives here. `.partial()` does NOT cancel a `.default()`, so a
+  // default on the shared shape would reach the update schema below as an empty
+  // array on every PATCH — see the comment there.
+  ranges: rangesSchema,
   reason: z.string().optional(),
 });
 
@@ -66,15 +70,21 @@ const CLOSED_WITH_RANGES = {
   path: ["ranges"],
 };
 
-export const createScheduleExceptionSchema = scheduleExceptionShape.refine(
-  closedExceptionHasNoRanges,
-  CLOSED_WITH_RANGES
-);
+/** On a POST an absent `ranges` is simply an exception with no windows. */
+export const createScheduleExceptionSchema = scheduleExceptionShape
+  .extend({ ranges: rangesSchema.default([]) })
+  .refine(closedExceptionHasNoRanges, CLOSED_WITH_RANGES);
 
 /**
  * On a PATCH an absent `ranges` means "leave the windows alone", which is not
  * the same instruction as an empty array. `db/hours.ts` relies on that
  * distinction, so the field must stay genuinely optional here.
+ *
+ * It must therefore carry no default: `.partial()` wraps a defaulted field
+ * rather than replacing it, so the default still fires when the key is absent
+ * and every PATCH would arrive carrying `ranges: []` — which `updateException`
+ * reads as "clear them" and which would erase the schedule of any exception
+ * whose reason was edited.
  */
 export const updateScheduleExceptionSchema = scheduleExceptionShape
   .partial()

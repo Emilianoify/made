@@ -1,0 +1,204 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { RESTAURANT } from "@/constants/restaurant";
+import type { CartItem } from "@/types/cart";
+
+const item = (overrides: Partial<CartItem> = {}): CartItem => ({
+  productId: "p1",
+  name: "Milanesa napolitana",
+  price: 100,
+  discount: 0,
+  finalPrice: 100,
+  qty: 1,
+  imageUrl: null,
+  ...overrides,
+});
+
+/** The message is what the kitchen actually reads; assert on it, not the URL. */
+function messageOf(url: string): string {
+  const encoded = url.split("?text=")[1];
+  return decodeURIComponent(encoded);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-24T15:00:00.000Z")); // 12:00 in Argentina
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("buildWhatsAppUrl", () => {
+  it("points at the restaurant's number", () => {
+    const url = buildWhatsAppUrl([item()], 100, 0, {
+      customerName: "Ana",
+      orderNumber: 7,
+      deliveryType: "PICKUP",
+    });
+
+    expect(url.startsWith(`https://wa.me/${RESTAURANT.whatsappNumber}?text=`)).toBe(
+      true
+    );
+  });
+
+  it("percent-encodes the message so newlines survive the URL", () => {
+    const url = buildWhatsAppUrl([item()], 100, 0, {
+      customerName: "Ana",
+      orderNumber: 7,
+      deliveryType: "PICKUP",
+    });
+
+    expect(url).not.toContain("\n");
+    expect(messageOf(url)).toContain("\n");
+  });
+
+  it("heads the message with the restaurant name and the order number", () => {
+    const message = messageOf(
+      buildWhatsAppUrl([item()], 100, 0, {
+        customerName: "Ana",
+        orderNumber: 42,
+        deliveryType: "PICKUP",
+      })
+    );
+
+    expect(message.split("\n")[0]).toBe(`${RESTAURANT.name} - Pedido #42`);
+    // The hour cycle is whatever the customer's own runtime renders for es-AR,
+    // so pin the date shape and the fact that a time follows it, nothing more.
+    expect(message).toMatch(/^Fecha: \d{2}\/\d{2}\/\d{2} \d{1,2}:\d{2}/m);
+  });
+
+  it("lists each line as (subtotal) unit x qty name", () => {
+    const message = messageOf(
+      buildWhatsAppUrl(
+        [item({ finalPrice: 90, qty: 3, name: "Empanada" })],
+        270,
+        30,
+        { customerName: "Ana", orderNumber: 1, deliveryType: "PICKUP" }
+      )
+    );
+
+    expect(message).toContain("($270.00) $90.00 x 3 Empanada");
+  });
+
+  it("shows the discount line only when there is a discount", () => {
+    const withDiscount = messageOf(
+      buildWhatsAppUrl([item()], 90, 10, {
+        customerName: "Ana",
+        orderNumber: 1,
+        deliveryType: "PICKUP",
+      })
+    );
+    const without = messageOf(
+      buildWhatsAppUrl([item()], 100, 0, {
+        customerName: "Ana",
+        orderNumber: 1,
+        deliveryType: "PICKUP",
+      })
+    );
+
+    expect(withDiscount).toContain("Descuento: -$10.00");
+    expect(without).not.toContain("Descuento");
+  });
+
+  it("always states the total with two decimals", () => {
+    const message = messageOf(
+      buildWhatsAppUrl([item()], 1234.5, 0, {
+        customerName: "Ana",
+        orderNumber: 1,
+        deliveryType: "PICKUP",
+      })
+    );
+
+    expect(message).toContain("Total: $1234.50");
+  });
+
+  describe("delivery details", () => {
+    it("includes address and phone for a delivery", () => {
+      const message = messageOf(
+        buildWhatsAppUrl([item()], 100, 0, {
+          customerName: "Ana",
+          orderNumber: 1,
+          deliveryType: "DELIVERY",
+          address: "Av. Siempre Viva 742",
+          phone: "1122334455",
+        })
+      );
+
+      expect(message).toContain("Entrega: Delivery");
+      expect(message).toContain("Dirección: Av. Siempre Viva 742");
+      expect(message).toContain("Teléfono: 1122334455");
+    });
+
+    it("omits address and phone for a pickup, even when they are supplied", () => {
+      const message = messageOf(
+        buildWhatsAppUrl([item()], 100, 0, {
+          customerName: "Ana",
+          orderNumber: 1,
+          deliveryType: "PICKUP",
+          address: "Av. Siempre Viva 742",
+          phone: "1122334455",
+        })
+      );
+
+      expect(message).toContain("Entrega: Retiro en local");
+      expect(message).not.toContain("Dirección");
+      expect(message).not.toContain("Teléfono");
+    });
+  });
+
+  it("includes the scheduled time when the customer picked one", () => {
+    const message = messageOf(
+      buildWhatsAppUrl([item()], 100, 0, {
+        customerName: "Ana",
+        orderNumber: 1,
+        deliveryType: "PICKUP",
+        scheduledTime: "21:30",
+      })
+    );
+
+    expect(message).toContain("Horario: 21:30");
+  });
+
+  it("includes the payment method when the customer picked one", () => {
+    const message = messageOf(
+      buildWhatsAppUrl([item()], 100, 0, {
+        customerName: "Ana",
+        orderNumber: 1,
+        deliveryType: "PICKUP",
+        paymentMethod: "Efectivo",
+      })
+    );
+
+    expect(message).toContain("Pago: Efectivo");
+  });
+
+  it("writes a dash rather than an empty field when no name was given", () => {
+    const message = messageOf(
+      buildWhatsAppUrl([item()], 100, 0, {
+        customerName: "",
+        orderNumber: 1,
+        deliveryType: "PICKUP",
+      })
+    );
+
+    expect(message).toContain("Nombre: —");
+  });
+
+  it("keeps one line per item when the cart has several", () => {
+    const message = messageOf(
+      buildWhatsAppUrl(
+        [
+          item({ name: "Milanesa", finalPrice: 100, qty: 1 }),
+          item({ productId: "p2", name: "Papas", finalPrice: 50, qty: 2 }),
+        ],
+        200,
+        0,
+        { customerName: "Ana", orderNumber: 1, deliveryType: "PICKUP" }
+      )
+    );
+
+    expect(message).toContain("($100.00) $100.00 x 1 Milanesa");
+    expect(message).toContain("($100.00) $50.00 x 2 Papas");
+  });
+});
