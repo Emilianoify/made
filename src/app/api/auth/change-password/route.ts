@@ -5,15 +5,17 @@ import {
   updatePasswordAndIncrementTokenVersion,
 } from "@/lib/db/admin-user";
 import { verifyPassword, hashPassword } from "@/lib/auth";
-import { requireAdmin } from "@/lib/api-guard";
+import { requireStaff } from "@/lib/api-guard";
 import { RATE_LIMITS } from "@/constants/rate-limit";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse } from "@/types";
 
 export async function POST(request: Request) {
-  // Tighter than the general admin budget: this endpoint runs an argon2 verify
-  // and an argon2 hash, so it is the second-most expensive route in the app.
-  const guard = await requireAdmin(RATE_LIMITS.CHANGE_PASSWORD);
+  // Staff, not admin: everyone changes their OWN password, and the handler
+  // below only ever touches `guard.user`. Tighter than the general budget
+  // because this endpoint runs an argon2 verify and an argon2 hash, making it
+  // the second-most expensive route in the app.
+  const guard = await requireStaff({ policy: RATE_LIMITS.CHANGE_PASSWORD });
   if (!guard.ok) return guard.response;
   const user = guard.user;
 

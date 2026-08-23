@@ -7,7 +7,7 @@ import {
   createOrder,
 } from "@/lib/db/order";
 import { findProductsByIds } from "@/lib/db/product";
-import { requireAdmin } from "@/lib/api-guard";
+import { requireStaff } from "@/lib/api-guard";
 import { enforceAddressRateLimit } from "@/lib/rate-limit";
 import { getStoreStatus } from "@/lib/schedule";
 import { toNumber, toISOString } from "@/lib/serialize";
@@ -41,7 +41,9 @@ function serializeOrder(o: Awaited<ReturnType<typeof findAllOrders>>[number]): O
 }
 
 export async function GET(request: NextRequest) {
-  const guard = await requireAdmin();
+  // Staff: reading the order queue is the job. The aggregated revenue in
+  // /api/orders/stats stays admin-only.
+  const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const searchParams = request.nextUrl.searchParams;

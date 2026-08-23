@@ -10,10 +10,10 @@ import type { StoredImage, DeleteImageResult } from "@/types";
 // ─── POST /api/upload ────────────────────────────────────
 
 export async function POST(request: Request) {
-  const guard = await requireAdmin(
-    RATE_LIMITS.UPLOAD,
-    ERROR_MESSAGES.TOO_MANY_UPLOADS
-  );
+  const guard = await requireAdmin({
+    policy: RATE_LIMITS.UPLOAD,
+    message: ERROR_MESSAGES.TOO_MANY_UPLOADS,
+  });
   if (!guard.ok) return guard.response;
 
   const formData = await request.formData();
@@ -75,10 +75,10 @@ export async function POST(request: Request) {
 // ─── DELETE /api/upload ──────────────────────────────────
 
 export async function DELETE(request: Request) {
-  const guard = await requireAdmin(
-    RATE_LIMITS.UPLOAD,
-    ERROR_MESSAGES.TOO_MANY_UPLOADS
-  );
+  const guard = await requireAdmin({
+    policy: RATE_LIMITS.UPLOAD,
+    message: ERROR_MESSAGES.TOO_MANY_UPLOADS,
+  });
   if (!guard.ok) return guard.response;
 
   const body: unknown = await request.json();

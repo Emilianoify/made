@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/page-header";
 import OrderStatsCards from "@/components/admin/order-stats-cards";
+import { useSession } from "@/hooks/use-session";
 import api from "@/lib/axios";
 import {
   ORDER_STATUS_LABELS,
@@ -27,6 +28,7 @@ import type { OrderItem } from "@/types/order";
 import type { OrderStatus } from "@/generated/prisma/enums";
 
 export default function OrdersPage() {
+  const { isAdmin } = useSession();
   const [orders, setOrders] = useState<Order[]>([]);
   const [stats, setStats] = useState<OrderStats | null>(null);
   const [page, setPage] = useState(1);
@@ -51,12 +53,21 @@ export default function OrdersPage() {
     }
   }, [page]);
 
+  // Revenue totals are the owner's. Asking for them as an EMPLEADO earns a 403
+  // the page can do nothing with, so it does not ask — and still catches, since
+  // a role can change between this render and the response.
   const fetchStats = useCallback(async () => {
-    const res = await api.get<ApiResponse<OrderStats>>("/orders/stats");
-    if (res.data.success) {
-      setStats(res.data.data);
+    if (!isAdmin) return;
+
+    try {
+      const res = await api.get<ApiResponse<OrderStats>>("/orders/stats");
+      if (res.data.success) {
+        setStats(res.data.data);
+      }
+    } catch {
+      setStats(null);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     fetchOrders();
@@ -126,7 +137,7 @@ export default function OrdersPage() {
         description={`${total} pedidos en total`}
       />
 
-      <OrderStatsCards stats={stats} />
+      {isAdmin && <OrderStatsCards stats={stats} />}
 
       {/* Bulk actions */}
       {selected.size > 0 && (

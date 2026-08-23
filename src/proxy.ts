@@ -7,6 +7,7 @@ import {
   REFRESH_TOKEN_COOKIE,
   PROTECTED_ROUTES,
   AUTH_ROUTES,
+  ADMIN_ONLY_ROUTES,
 } from "@/constants/auth";
 import { ERROR_MESSAGES } from "@/constants/error";
 
@@ -32,13 +33,29 @@ function getJwtRefreshSecret(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-async function verifyAccessToken(token: string): Promise<boolean> {
+/**
+ * Returns the token's role claim, or null if the token does not verify.
+ *
+ * The claim is used for NAVIGATION ONLY — which dashboard URL you land on.
+ * It is not re-checked against the database here, and it must never be treated
+ * as authorization: the API routes call `getAuthUser`, which reloads the user
+ * and rejects a token whose role has since changed. Doing that lookup at the
+ * edge would put a database round trip in front of every page request to save
+ * nothing, because the API is already the gate.
+ */
+async function readAccessRole(token: string): Promise<string | null> {
   try {
-    await jwtVerify(token, getJwtSecret(), { algorithms: ["HS256"] });
-    return true;
+    const { payload } = await jwtVerify(token, getJwtSecret(), {
+      algorithms: ["HS256"],
+    });
+    return typeof payload.role === "string" ? payload.role : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isAdminOnlyRoute(pathname: string): boolean {
+  return ADMIN_ONLY_ROUTES.some((route) => pathname.startsWith(route));
 }
 
 async function verifyRefreshToken(token: string): Promise<boolean> {
@@ -64,9 +81,8 @@ export async function proxy(request: NextRequest) {
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
 
-  const hasValidAccess = accessToken
-    ? await verifyAccessToken(accessToken)
-    : false;
+  const role = accessToken ? await readAccessRole(accessToken) : null;
+  const hasValidAccess = role !== null;
   const hasValidRefresh = refreshToken
     ? await verifyRefreshToken(refreshToken)
     : false;
@@ -82,6 +98,13 @@ export async function proxy(request: NextRequest) {
     // The API layer or a client-side hook will handle token refresh
     if (!hasValidAccess && hasValidRefresh) {
       return NextResponse.next();
+    }
+
+    // Signed in, but this section is not theirs. Land on the order queue
+    // rather than /dashboard, which would redirect straight back into a
+    // section they cannot open.
+    if (hasValidAccess && role !== "ADMIN" && isAdminOnlyRoute(pathname)) {
+      return NextResponse.redirect(new URL("/dashboard/orders", request.url));
     }
   }
 

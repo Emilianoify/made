@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { bulkUpdateOrderStatusSchema } from "@/schemas/order";
 import { bulkUpdateOrderStatus } from "@/lib/db/order";
-import { requireAdmin } from "@/lib/api-guard";
+import { requireStaff } from "@/lib/api-guard";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse } from "@/types";
 
 export async function PATCH(request: Request) {
-  const guard = await requireAdmin();
+  // Same authority as accepting one order at a time — see /api/orders/[id].
+  const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const body = await request.json();

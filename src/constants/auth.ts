@@ -15,3 +15,19 @@ export const JWT_SECRET_MIN_LENGTH = 32;
 
 export const PROTECTED_ROUTES = ["/dashboard"];
 export const AUTH_ROUTES = ["/login"];
+
+/**
+ * Dashboard sections an EMPLEADO has no business opening.
+ *
+ * This list drives navigation only — which links are rendered, and which URLs
+ * bounce back to /dashboard when typed directly. It is NOT the security
+ * boundary: every API route enforces its own level through `requireAdmin`, and
+ * a page that renders without data is a nuisance, not a breach. Keep it in step
+ * with the guards anyway, or the UI starts lying about what it can do.
+ */
+export const ADMIN_ONLY_ROUTES = [
+  "/dashboard/products",
+  "/dashboard/categories",
+  "/dashboard/hours",
+  "/dashboard/payment-methods",
+];

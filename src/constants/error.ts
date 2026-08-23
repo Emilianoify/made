@@ -1,6 +1,10 @@
 export const ERROR_MESSAGES = {
   // Auth
   UNAUTHORIZED: "No autorizado",
+  // Deliberately says nothing about which role is required, or that roles exist
+  // at all: a 403 that explains itself tells an attacker exactly what to go and
+  // steal. The operator learns the rule from the dashboard, not from an error.
+  FORBIDDEN: "No tenés permiso para hacer esto",
   INVALID_CREDENTIALS: "Email o contraseña incorrectos",
   INVALID_DATA: "Datos inválidos",
   SESSION_INVALID: "Sesión inválida",

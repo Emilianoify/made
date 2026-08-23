@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateOrderStatusSchema } from "@/schemas/order";
 import { findOrderById, updateOrderStatus } from "@/lib/db/order";
-import { requireAdmin } from "@/lib/api-guard";
+import { requireStaff } from "@/lib/api-guard";
 import { toNumber, toISOString } from "@/lib/serialize";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { ApiResponse, Order, OrderItem } from "@/types";
@@ -9,7 +9,9 @@ import type { ApiResponse, Order, OrderItem } from "@/types";
 type RouteParams = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: RouteParams) {
-  const guard = await requireAdmin();
+  // Accepting and rejecting orders is the shift's actual work, so staff, not
+  // admin. The revenue figures in /api/orders/stats are not.
+  const guard = await requireStaff();
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
