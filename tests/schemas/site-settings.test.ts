@@ -72,3 +72,17 @@ describe("updateSiteSettingsSchema", () => {
     expect(updateSiteSettingsSchema.safeParse(body).success).toBe(false);
   });
 });
+
+describe("updateSiteSettingsSchema — logo and favicon are separate files", () => {
+  it("rejects the same stored image as both logo and favicon", () => {
+    // Replacing one later deletes its file, which would break the other.
+    expect(
+      updateSiteSettingsSchema.safeParse({
+        logoUrl: URL,
+        logoPublicId: KEY,
+        faviconUrl: URL,
+        faviconPublicId: KEY,
+      }).success
+    ).toBe(false);
+  });
+});

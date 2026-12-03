@@ -58,6 +58,11 @@ export const updateSiteSettingsSchema = z
   .refine((data) => imagePairMatches(data.faviconUrl, data.faviconPublicId), {
     message: "Favicon inválido",
     path: ["faviconUrl"],
+  })
+  // Replacing one later deletes its file, which would break the other.
+  .refine((data) => !data.logoPublicId || data.logoPublicId !== data.faviconPublicId, {
+    message: "El logo y el favicon tienen que ser imágenes distintas",
+    path: ["faviconPublicId"],
   });
 
 export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;
