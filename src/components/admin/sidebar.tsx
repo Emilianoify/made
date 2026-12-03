@@ -2,78 +2,58 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Package,
-  FolderOpen,
-  ClipboardList,
-  Clock,
-  CreditCard,
-  Settings,
-} from "lucide-react";
 import { RESTAURANT } from "@/constants/restaurant";
-import { ADMIN_ONLY_ROUTES } from "@/constants/auth";
+import { isNavItemActive, navItemsFor } from "@/constants/admin-nav";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/generated/prisma/client";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/products", label: "Productos", icon: Package },
-  { href: "/dashboard/categories", label: "Categorías", icon: FolderOpen },
-  { href: "/dashboard/orders", label: "Pedidos", icon: ClipboardList },
-  { href: "/dashboard/hours", label: "Horarios", icon: Clock },
-  { href: "/dashboard/payment-methods", label: "Medios de pago", icon: CreditCard },
-  { href: "/dashboard/settings", label: "Configuración", icon: Settings },
-] as const;
-
 interface SidebarProps {
   role: Role;
+  /** Icon-only rail: labels hidden, kept as each link's accessible name. */
+  collapsed?: boolean;
   onNavigate?: () => void;
 }
 
-export default function Sidebar({ role, onNavigate }: SidebarProps) {
+export default function Sidebar({ role, collapsed = false, onNavigate }: SidebarProps) {
   const pathname = usePathname();
-
-  function isActive(href: string, exact?: boolean) {
-    if (exact) return pathname === href;
-    return pathname.startsWith(href);
-  }
-
-  // Derived from the same list the proxy bounces on, so a section can never be
-  // linked here and blocked there.
-  const items =
-    role === "ADMIN"
-      ? NAV_ITEMS
-      : NAV_ITEMS.filter((item) => !ADMIN_ONLY_ROUTES.includes(item.href));
+  const items = navItemsFor(role);
 
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="border-b border-sidebar-border px-4 py-5">
-        <span className="text-lg font-bold text-sidebar-foreground">
-          {RESTAURANT.name}
-        </span>
-        <span className="ml-2 text-xs text-sidebar-foreground/60">
-          {role === "ADMIN" ? "Admin" : "Empleado"}
+    <div className="flex h-full w-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
+      <div
+        className={cn(
+          "flex h-14 shrink-0 items-center border-b border-sidebar-border",
+          collapsed ? "justify-center" : "px-4"
+        )}
+      >
+        <span
+          className="truncate text-lg font-bold text-sidebar-foreground"
+          title={collapsed ? RESTAURANT.name : undefined}
+        >
+          {collapsed ? RESTAURANT.name.charAt(0) : RESTAURANT.name}
         </span>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
+      <nav className={cn("flex flex-1 flex-col gap-1 py-4", collapsed ? "px-2" : "px-3")}>
         {items.map((item) => {
-          const active = isActive(item.href, "exact" in item ? item.exact : false);
+          const active = isNavItemActive(item, pathname);
           return (
             <Link
               key={item.href}
               href={item.href}
               onClick={onNavigate}
+              title={collapsed ? item.label : undefined}
+              aria-label={collapsed ? item.label : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                "flex items-center gap-3 whitespace-nowrap rounded-lg py-2.5 text-sm font-medium transition-colors",
+                collapsed ? "justify-center px-0" : "px-3",
                 active
                   ? "bg-sidebar-accent text-sidebar-primary"
                   : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
               )}
             >
-              <item.icon size={18} />
-              {item.label}
+              <item.icon size={18} className="shrink-0" />
+              {!collapsed && item.label}
             </Link>
           );
         })}
