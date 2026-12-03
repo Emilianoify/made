@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderItem } from "@/types/order";
+import type { DateRange } from "@/lib/dashboard-period";
 
 export function findAllOrders(page: number, pageSize: number) {
   const skip = (page - 1) * pageSize;
@@ -57,5 +58,33 @@ export function getOrderStats() {
     by: ["status"],
     _count: { id: true },
     _sum: { total: true },
+  });
+}
+
+export function countPendingOrders() {
+  return prisma.order.count({ where: { status: "PENDING" } });
+}
+
+export function countOrdersCreatedBetween(range: DateRange, status?: OrderStatus) {
+  return prisma.order.count({
+    where: { status, createdAt: { gte: range.from, lt: range.to } },
+  });
+}
+
+/** Revenue counts accepted orders only. Null when there were none. */
+export async function sumAcceptedOrderTotals(range: DateRange) {
+  const result = await prisma.order.aggregate({
+    where: { status: "ACCEPTED", createdAt: { gte: range.from, lt: range.to } },
+    _sum: { total: true },
+  });
+  return result._sum.total;
+}
+
+export function findRecentPendingOrders(take: number) {
+  return prisma.order.findMany({
+    where: { status: "PENDING" },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: { id: true, orderNumber: true, customerName: true, total: true, createdAt: true },
   });
 }

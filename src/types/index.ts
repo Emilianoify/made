@@ -17,5 +17,12 @@ export type {
   RateLimitPolicy,
 } from "./rate-limit";
 export type { OrderStatGroup, OrderStats } from "./order-stats";
+export type {
+  DashboardPendingOrder,
+  AdminDashboardPendingOrder,
+  StaffDashboardSummary,
+  AdminDashboardSummary,
+  DashboardSummary,
+} from "./dashboard";
 export type { StoredImage, DeleteImageResult } from "./storage";
 export type { SiteSettings, Brand } from "./site-settings";
