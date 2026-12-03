@@ -4,6 +4,8 @@ export const SUCCESS_MESSAGES = {
 
   // Settings
   PASSWORD_UPDATED: "Contraseña actualizada correctamente",
+  APPEARANCE_SAVED: "Apariencia guardada",
+  APPEARANCE_RESTORED: "Apariencia restaurada",
 
   // UI states
   SAVING: "Guardando...",
