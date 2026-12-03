@@ -25,7 +25,9 @@ export function getUploadDir(): string {
 
   return configured
     ? path.resolve(configured)
-    : path.resolve(process.cwd(), DEFAULT_UPLOAD_DIR);
+    : // Runtime path: without the hint Turbopack traces the whole project
+      // (.git, src, .env) into the standalone output.
+      path.resolve(/*turbopackIgnore: true*/ process.cwd(), DEFAULT_UPLOAD_DIR);
 }
 
 /**
@@ -112,7 +114,7 @@ export async function uploadImage(input: Buffer): Promise<StoredImage> {
   await mkdir(dir, { recursive: true });
 
   const publicId = `${randomUUID()}.${STORED_IMAGE_EXTENSION}`;
-  const destination = path.join(dir, publicId);
+  const destination = path.join(/*turbopackIgnore: true*/ dir, publicId);
 
   // Write to a temporary name and rename into place. rename(2) is atomic
   // within a filesystem, so nginx can never serve a half-written file.
