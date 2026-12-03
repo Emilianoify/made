@@ -18,3 +18,4 @@ export type {
 } from "./rate-limit";
 export type { OrderStatGroup, OrderStats } from "./order-stats";
 export type { StoredImage, DeleteImageResult } from "./storage";
+export type { SiteSettings, Brand } from "./site-settings";
