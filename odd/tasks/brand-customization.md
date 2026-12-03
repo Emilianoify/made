@@ -14,9 +14,9 @@ Admin-only "Apariencia" section in Configuración. Settings live in a single-row
 
 ## Tasks
 
-- T1 [S5,S6,S7] SiteSettings model + migration, schema, db helpers, `/api/settings` GET/PATCH, RBAC matrix, tests — inline — commit: pending
-- T2 [S2,S3,S4] Palette derivation (`src/lib/theme.ts`), font registry, root layout applies vars/font/favicon, logo via brand context in navbar/login, tests — inline — commit: pending
-- T3 [S1,S2,S3,S4,S5,S7] Settings page "Apariencia" UI (admin only), preview, restore — inline — commit: pending
+- T1 [S5,S6,S7] SiteSettings model + migration, schema, db helpers, `/api/settings` GET/PATCH, RBAC matrix, tests — inline — commit: 913efc1
+- T2 [S2,S3,S4] Palette derivation (`src/lib/theme.ts`), font registry, root layout applies vars/font/favicon, logo via brand context in navbar/login, tests — inline — commit: 86b485f
+- T3 [S1,S2,S3,S4,S5,S7] Settings page "Apariencia" UI (admin only), preview, restore — inline — commit: 0ea1838
 - T4 [S5,S6] Independent verification (Risk item 2: values injected into page styles, admin-only endpoint) — gentle-ai-verify — pending
 
 ## Log
@@ -24,3 +24,5 @@ Admin-only "Apariencia" section in Configuración. Settings live in a single-row
 - L1 — "Claude, debemos implementar en made que el logo y los colores sean personalizables, tambien la fuente, deberiamos agregarlo a configuracion como admin. ¿Cual seria el plan?"
 - L2 — Decisions: colors "Principal + acento + fondo (resto derivado)"; font "Lista curada de Google Fonts"; scope "Favicon personalizable".
 - L3 — "Si, implementalo"
+- L4 — Finding: `scripts/cleanup-orphans.ts` only counted product images as referenced, so `--apply` would have deleted the custom logo/favicon after the grace period. Fixed in 86b485f.
+- L5 — Evidence: vitest 235/235, tsc clean, lint 0 errors, `next build` passes with the Dockerfile placeholder DATABASE_URL (all routes dynamic, including /login). Migration applied to local dev DB with `pnpm db:deploy`.
