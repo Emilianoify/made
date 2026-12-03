@@ -71,6 +71,9 @@ export default function OrdersPage() {
 
   useEffect(() => {
     fetchOrders();
+    // Both fetchers only set state after their awaited request settles, never
+    // synchronously in the effect body.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchStats();
   }, [fetchOrders, fetchStats]);
 

@@ -215,7 +215,7 @@ export default function CartDrawer({
         whatsappTab.location.href = url;
       } else {
         // Popup was blocked outright: fall back to navigating this tab.
-        window.location.href = url;
+        window.location.assign(url);
       }
 
       onClear();
