@@ -3,6 +3,9 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatPrice } from "@/lib/format";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from "@/constants/orders";
+import OrderStatusActions, {
+  type OrderStatusChange,
+} from "@/components/admin/orders/order-status-actions";
 import type { Order } from "@/types/order";
 
 interface OrderMobileCardProps {
@@ -11,6 +14,8 @@ interface OrderMobileCardProps {
   dateLabel: string;
   selected: boolean;
   onToggleSelect: () => void;
+  statusUpdating: boolean;
+  onStatusChange: (status: OrderStatusChange) => void;
 }
 
 /** One order as a card, for widths where the table would scroll sideways. */
@@ -20,6 +25,8 @@ export default function OrderMobileCard({
   dateLabel,
   selected,
   onToggleSelect,
+  statusUpdating,
+  onStatusChange,
 }: OrderMobileCardProps) {
   return (
     <div className="flex gap-3 rounded-lg border border-border bg-card p-4">
@@ -54,9 +61,18 @@ export default function OrderMobileCard({
           {itemsLabel}
         </p>
 
-        <p className="text-right font-semibold tabular-nums text-foreground">
-          {formatPrice(order.total)}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {order.status === "PENDING" && (
+            <OrderStatusActions
+              orderNumber={order.orderNumber}
+              disabled={statusUpdating}
+              onChange={onStatusChange}
+            />
+          )}
+          <p className="ml-auto font-semibold tabular-nums text-foreground">
+            {formatPrice(order.total)}
+          </p>
+        </div>
       </div>
     </div>
   );

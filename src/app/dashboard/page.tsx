@@ -14,10 +14,13 @@ export default async function DashboardPage() {
   if (!user) return null;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div>
+      {/* PageHeader brings its own bottom margin; a parent gap would double it. */}
       <PageHeader title="Dashboard" description="Resumen del negocio" />
-      <DashboardSummary isAdmin={user.role === "ADMIN"} />
-      <QuickAccess role={user.role} />
+      <div className="flex flex-col gap-8">
+        <DashboardSummary isAdmin={user.role === "ADMIN"} />
+        <QuickAccess role={user.role} />
+      </div>
     </div>
   );
 }

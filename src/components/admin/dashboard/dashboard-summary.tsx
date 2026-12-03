@@ -105,18 +105,19 @@ function kpisFor(summary: Summary): Kpi[] {
   ];
 }
 
-const KPI_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4";
+// Two per row on phones so the pending list stays near the top of the screen.
+const KPI_GRID = "grid grid-cols-2 gap-3 lg:grid-cols-4";
 
 function KpiCard({ kpi }: { kpi: Kpi }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="flex size-7 items-center justify-center rounded-md bg-gold-soft text-gold-text">
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:p-4">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-gold-soft text-gold-text sm:size-7">
           <kpi.icon size={16} />
         </span>
-        {kpi.label}
+        <span className="min-w-0 leading-tight">{kpi.label}</span>
       </div>
-      <span className="text-2xl font-bold text-foreground">{kpi.value}</span>
+      <span className="text-lg font-bold tabular-nums text-foreground sm:text-2xl">{kpi.value}</span>
       {kpi.hint && <span className="text-xs">{kpi.hint}</span>}
     </div>
   );
@@ -168,7 +169,7 @@ function SummarySkeleton({ isAdmin }: DashboardSummaryProps) {
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Cargando resumen">
       <div className={KPI_GRID}>
         {Array.from({ length: isAdmin ? 4 : 3 }, (_, i) => (
-          <div key={i} className="h-28 animate-pulse rounded-lg border border-border bg-card" />
+          <div key={i} className="h-24 animate-pulse rounded-lg border border-border bg-card sm:h-28" />
         ))}
       </div>
       <div className="h-48 animate-pulse rounded-lg border border-border bg-card" />

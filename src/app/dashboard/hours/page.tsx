@@ -114,40 +114,44 @@ function RangeListEditor({
       )}
 
       {ranges.map((range, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <Input
-            type="time"
-            aria-label="Apertura"
-            value={range.openTime}
-            disabled={disabled}
-            onChange={(e) => onChange(index, "openTime", e.target.value)}
-            className="w-24 sm:w-28"
-          />
-          <span className="text-sm text-muted-foreground">—</span>
-          <Input
-            type="time"
-            aria-label="Cierre"
-            value={range.closeTime}
-            disabled={disabled}
-            onChange={(e) => onChange(index, "closeTime", e.target.value)}
-            className="w-24 sm:w-28"
-          />
+        // The +1 badge wraps below on narrow screens; the range itself never does.
+        <div key={index} className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            {/* Fixed width that fits "23:00" plus the native picker icon. */}
+            <Input
+              type="time"
+              aria-label="Apertura"
+              value={range.openTime}
+              disabled={disabled}
+              onChange={(e) => onChange(index, "openTime", e.target.value)}
+              className="w-[7.5rem] shrink-0"
+            />
+            <span className="text-sm text-muted-foreground">—</span>
+            <Input
+              type="time"
+              aria-label="Cierre"
+              value={range.closeTime}
+              disabled={disabled}
+              onChange={(e) => onChange(index, "closeTime", e.target.value)}
+              className="w-[7.5rem] shrink-0"
+            />
+
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Quitar franja"
+              disabled={disabled || lastOneIsLocked}
+              onClick={() => onRemove(index)}
+            >
+              <Trash2 size={14} />
+            </Button>
+          </div>
 
           {showsNextDayBadge(range) && (
             <Badge variant="secondary" title="Cierra al día siguiente">
               +1 día
             </Badge>
           )}
-
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Quitar franja"
-            disabled={disabled || lastOneIsLocked}
-            onClick={() => onRemove(index)}
-          >
-            <Trash2 size={14} />
-          </Button>
         </div>
       ))}
 

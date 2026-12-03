@@ -15,6 +15,9 @@ import {
 import PageHeader from "@/components/admin/page-header";
 import OrderStatsCards from "@/components/admin/order-stats-cards";
 import OrderMobileCard from "@/components/admin/orders/order-mobile-card";
+import OrderStatusActions, {
+  type OrderStatusChange,
+} from "@/components/admin/orders/order-status-actions";
 import { useSession } from "@/hooks/use-session";
 import api from "@/lib/axios";
 import { formatPrice } from "@/lib/format";
@@ -38,7 +41,8 @@ export default function OrdersPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkLoading, setBulkLoading] = useState(false);
+  // One status request at a time, from the bulk bar or a single order.
+  const [statusUpdating, setStatusUpdating] = useState(false);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -96,25 +100,35 @@ export default function OrdersPage() {
     }
   }
 
-  async function handleBulkUpdate(status: "ACCEPTED" | "REJECTED") {
-    if (selected.size === 0) return;
-    setBulkLoading(true);
+  async function updateStatus(ids: string[], status: OrderStatusChange) {
+    setStatusUpdating(true);
 
     try {
       const res = await api.patch<ApiResponse<{ count: number }>>(
         "/orders/bulk-status",
-        { ids: Array.from(selected), status }
+        { ids, status }
       );
       if (res.data.success) {
-        setSelected(new Set());
+        // Only the updated orders leave the selection; a single-order action
+        // keeps the rest of a bulk selection intact.
+        setSelected((prev) => {
+          const next = new Set(prev);
+          for (const id of ids) next.delete(id);
+          return next;
+        });
         fetchOrders();
         fetchStats();
       }
     } catch {
       alert(ERROR_MESSAGES.UPDATE_ERROR);
     } finally {
-      setBulkLoading(false);
+      setStatusUpdating(false);
     }
+  }
+
+  function handleBulkUpdate(status: OrderStatusChange) {
+    if (selected.size === 0) return;
+    updateStatus(Array.from(selected), status);
   }
 
   function formatDate(iso: string): string {
@@ -154,7 +168,7 @@ export default function OrdersPage() {
             size="sm"
             variant="outline"
             onClick={() => handleBulkUpdate("ACCEPTED")}
-            disabled={bulkLoading}
+            disabled={statusUpdating}
           >
             <CheckCircle size={14} data-icon="inline-start" />
             Aceptar
@@ -163,7 +177,7 @@ export default function OrdersPage() {
             size="sm"
             variant="outline"
             onClick={() => handleBulkUpdate("REJECTED")}
-            disabled={bulkLoading}
+            disabled={statusUpdating}
           >
             <XCircle size={14} data-icon="inline-start" />
             Rechazar
@@ -194,6 +208,8 @@ export default function OrdersPage() {
             dateLabel={formatDate(order.createdAt)}
             selected={selected.has(order.id)}
             onToggleSelect={() => toggleSelect(order.id)}
+            statusUpdating={statusUpdating}
+            onStatusChange={(status) => updateStatus([order.id], status)}
           />
         ))}
       </div>
@@ -214,12 +230,13 @@ export default function OrdersPage() {
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="w-28">Estado</TableHead>
               <TableHead className="w-36">Fecha</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {orders.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                   No hay pedidos.
                 </TableCell>
               </TableRow>
@@ -255,6 +272,17 @@ export default function OrdersPage() {
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {formatDate(order.createdAt)}
+                </TableCell>
+                <TableCell>
+                  {order.status === "PENDING" && (
+                    <div className="flex justify-end">
+                      <OrderStatusActions
+                        orderNumber={order.orderNumber}
+                        disabled={statusUpdating}
+                        onChange={(status) => updateStatus([order.id], status)}
+                      />
+                    </div>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
