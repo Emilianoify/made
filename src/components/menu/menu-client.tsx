@@ -10,6 +10,7 @@ import CartDrawer from "./cart-drawer";
 import StoreClosedBanner from "./store-closed-banner";
 import SearchBar from "./search-bar";
 import { useCart } from "@/hooks/use-cart";
+import { formatPrice } from "@/lib/format";
 import type { CategoryWithProducts } from "@/types/category";
 import type { StoreStatus } from "@/types/hours";
 import type { Product } from "@/types/product";
@@ -158,7 +159,7 @@ export default function MenuClient({
               {cart.totalItems}
             </span>
           </span>
-          <span className="text-lg tabular-nums">${cart.total.toFixed(2)}</span>
+          <span className="text-lg tabular-nums">{formatPrice(cart.total)}</span>
         </button>
       </div>
 

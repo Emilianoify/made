@@ -1,4 +1,5 @@
 import { RESTAURANT } from "@/constants/restaurant";
+import { formatPrice } from "@/lib/format";
 import type { CartItem } from "@/types/cart";
 
 export interface CheckoutData {
@@ -13,7 +14,7 @@ export interface CheckoutData {
 
 function formatCartItem(item: CartItem): string {
   const subtotal = item.finalPrice * item.qty;
-  return `($${subtotal.toFixed(2)}) $${item.finalPrice.toFixed(2)} x ${item.qty} ${item.name}`;
+  return `(${formatPrice(subtotal)}) ${formatPrice(item.finalPrice)} x ${item.qty} ${item.name}`;
 }
 
 export function buildWhatsAppUrl(
@@ -62,10 +63,10 @@ export function buildWhatsAppUrl(
   lines.push("");
 
   if (discount > 0) {
-    lines.push(`Descuento: -$${discount.toFixed(2)}`);
+    lines.push(`Descuento: -${formatPrice(discount)}`);
   }
 
-  lines.push(`Total: $${total.toFixed(2)}`);
+  lines.push(`Total: ${formatPrice(total)}`);
 
   if (checkout.paymentMethod) {
     lines.push(`Pago: ${checkout.paymentMethod}`);

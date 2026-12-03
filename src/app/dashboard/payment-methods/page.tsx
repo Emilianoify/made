@@ -20,8 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/components/admin/page-header";
+import ActiveBadge from "@/components/admin/products/active-badge";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { ERROR_MESSAGES } from "@/constants/error";
@@ -159,9 +159,7 @@ export default function PaymentMethodsPage() {
               <TableRow key={pm.id}>
                 <TableCell className="font-medium">{pm.name}</TableCell>
                 <TableCell>
-                  <Badge variant={pm.active ? "default" : "secondary"}>
-                    {pm.active ? "Activo" : "Inactivo"}
-                  </Badge>
+                  <ActiveBadge active={pm.active} />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">

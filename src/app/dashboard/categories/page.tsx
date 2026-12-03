@@ -20,8 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/components/admin/page-header";
+import ActiveBadge from "@/components/admin/products/active-badge";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { ERROR_MESSAGES } from "@/constants/error";
@@ -145,7 +145,46 @@ export default function CategoriesPage() {
         }
       />
 
-      <div className="border border-border rounded-lg overflow-hidden">
+      {/* Below md: one card per category; the table would scroll sideways */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {categories.length === 0 && (
+          <p className="rounded-lg border border-border py-8 text-center text-sm text-muted-foreground">
+            No hay categorías. Creá la primera.
+          </p>
+        )}
+        {categories.map((cat) => (
+          <div
+            key={cat.id}
+            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+          >
+            <div className="min-w-0">
+              <p className="font-medium text-foreground">{cat.name}</p>
+              <p className="truncate text-sm text-muted-foreground">{cat.slug}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <ActiveBadge active={cat.active} activeLabel="Activa" inactiveLabel="Inactiva" />
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label={`Editar ${cat.name}`}
+                onClick={() => openEdit(cat)}
+              >
+                <Pencil />
+              </Button>
+              <Button
+                variant="destructive"
+                size="icon-sm"
+                aria-label={`Eliminar ${cat.name}`}
+                onClick={() => handleDelete(cat.id)}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block border border-border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -170,9 +209,7 @@ export default function CategoriesPage() {
                 <TableCell className="font-medium">{cat.name}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">{cat.slug}</TableCell>
                 <TableCell>
-                  <Badge variant={cat.active ? "default" : "secondary"}>
-                    {cat.active ? "Activa" : "Inactiva"}
-                  </Badge>
+                  <ActiveBadge active={cat.active} activeLabel="Activa" inactiveLabel="Inactiva" />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">

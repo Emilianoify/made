@@ -14,8 +14,10 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/page-header";
 import OrderStatsCards from "@/components/admin/order-stats-cards";
+import OrderMobileCard from "@/components/admin/orders/order-mobile-card";
 import { useSession } from "@/hooks/use-session";
 import api from "@/lib/axios";
+import { formatPrice } from "@/lib/format";
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_COLORS,
@@ -137,14 +139,14 @@ export default function OrdersPage() {
     <div>
       <PageHeader
         title="Pedidos"
-        description={`${total} pedidos en total`}
+        description={`${total} ${total === 1 ? "pedido" : "pedidos"} en total`}
       />
 
       {isAdmin && <OrderStatsCards stats={stats} />}
 
       {/* Bulk actions */}
       {selected.size > 0 && (
-        <div className="flex items-center gap-3 mb-4 p-3 bg-card border border-border rounded-lg">
+        <div className="flex flex-wrap items-center gap-3 mb-4 p-3 bg-card border border-border rounded-lg">
           <span className="text-sm text-muted-foreground">
             {selected.size} seleccionado{selected.size > 1 ? "s" : ""}
           </span>
@@ -169,7 +171,34 @@ export default function OrdersPage() {
         </div>
       )}
 
-      <div className="border border-border rounded-lg overflow-hidden">
+      {/* Below md: one card per order; the table would scroll sideways */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {orders.length === 0 ? (
+          <p className="rounded-lg border border-border py-8 text-center text-sm text-muted-foreground">
+            No hay pedidos.
+          </p>
+        ) : (
+          <label className="flex items-center gap-3 px-4 text-sm text-muted-foreground">
+            <Checkbox
+              checked={selected.size === orders.length}
+              onCheckedChange={toggleSelectAll}
+            />
+            Seleccionar todos
+          </label>
+        )}
+        {orders.map((order) => (
+          <OrderMobileCard
+            key={order.id}
+            order={order}
+            itemsLabel={formatItems(order.items)}
+            dateLabel={formatDate(order.createdAt)}
+            selected={selected.has(order.id)}
+            onToggleSelect={() => toggleSelect(order.id)}
+          />
+        ))}
+      </div>
+
+      <div className="hidden md:block border border-border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -212,8 +241,8 @@ export default function OrdersPage() {
                 <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
                   {formatItems(order.items)}
                 </TableCell>
-                <TableCell className="text-right font-mono">
-                  ${order.total.toFixed(2)}
+                <TableCell className="text-right tabular-nums">
+                  {formatPrice(order.total)}
                 </TableCell>
                 <TableCell>
                   <span

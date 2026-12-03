@@ -3,6 +3,9 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { RESTAURANT } from "@/constants/restaurant";
 import type { CartItem } from "@/types/cart";
 
+// Intl puts a no-break space between the symbol and the amount.
+const NBSP = " ";
+
 const item = (overrides: Partial<CartItem> = {}): CartItem => ({
   productId: "p1",
   name: "Milanesa napolitana",
@@ -78,7 +81,7 @@ describe("buildWhatsAppUrl", () => {
       )
     );
 
-    expect(message).toContain("($270.00) $90.00 x 3 Empanada");
+    expect(message).toContain(`($${NBSP}270) $${NBSP}90 x 3 Empanada`);
   });
 
   it("shows the discount line only when there is a discount", () => {
@@ -97,11 +100,11 @@ describe("buildWhatsAppUrl", () => {
       })
     );
 
-    expect(withDiscount).toContain("Descuento: -$10.00");
+    expect(withDiscount).toContain(`Descuento: -$${NBSP}10`);
     expect(without).not.toContain("Descuento");
   });
 
-  it("always states the total with two decimals", () => {
+  it("states the total as money is written in Argentina, cents only when present", () => {
     const message = messageOf(
       buildWhatsAppUrl([item()], 1234.5, 0, {
         customerName: "Ana",
@@ -110,7 +113,7 @@ describe("buildWhatsAppUrl", () => {
       })
     );
 
-    expect(message).toContain("Total: $1234.50");
+    expect(message).toContain(`Total: $${NBSP}1.234,50`);
   });
 
   describe("delivery details", () => {
@@ -198,7 +201,7 @@ describe("buildWhatsAppUrl", () => {
       )
     );
 
-    expect(message).toContain("($100.00) $100.00 x 1 Milanesa");
-    expect(message).toContain("($100.00) $50.00 x 2 Papas");
+    expect(message).toContain(`($${NBSP}100) $${NBSP}100 x 1 Milanesa`);
+    expect(message).toContain(`($${NBSP}100) $${NBSP}50 x 2 Papas`);
   });
 });

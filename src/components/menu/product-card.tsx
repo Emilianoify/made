@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Plus } from "lucide-react";
 import type { Product } from "@/types/product";
+import { formatPrice } from "@/lib/format";
 
 interface ProductCardProps {
   product: Product;
@@ -35,12 +36,12 @@ export default function ProductCard({
         <div className="mt-3 flex items-center gap-3">
           <div className="flex flex-col">
             <span className="text-base font-bold tabular-nums text-foreground">
-              ${finalPrice.toFixed(2)}
+              {formatPrice(finalPrice)}
             </span>
             {hasDiscount && (
               <div className="flex items-center gap-1.5">
                 <span className="text-xs tabular-nums text-muted-foreground line-through">
-                  ${product.price.toFixed(2)}
+                  {formatPrice(product.price)}
                 </span>
                 <span className="rounded-full bg-success/12 px-1.5 py-0.5 text-xs font-bold text-success">
                   -{product.discount}%

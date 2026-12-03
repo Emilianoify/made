@@ -3,6 +3,7 @@
 import { Trash2, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import type { CartItem } from "@/types/cart";
+import { formatPrice } from "@/lib/format";
 
 interface CartItemRowProps {
   item: CartItem;
@@ -37,9 +38,9 @@ export default function CartItemRow({
           {item.name}
         </p>
         <p className="text-sm tabular-nums text-muted-foreground">
-          ${subtotal.toFixed(2)}
+          {formatPrice(subtotal)}
           {item.qty > 1 && (
-            <span className="text-xs"> · ${item.finalPrice.toFixed(2)} c/u</span>
+            <span className="text-xs"> · {formatPrice(item.finalPrice)} c/u</span>
           )}
         </p>
       </div>

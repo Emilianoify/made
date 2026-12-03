@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,8 +31,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/components/admin/page-header";
 import ImageUpload from "@/components/admin/ImageUpload";
+import ActiveBadge from "@/components/admin/products/active-badge";
+import ProductMobileCard from "@/components/admin/products/product-mobile-card";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import api from "@/lib/axios";
+import { formatPrice } from "@/lib/format";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
@@ -50,6 +53,9 @@ interface ProductForm {
   active: boolean;
   order: number;
 }
+
+/** Category filter value meaning "no filter". */
+const ALL_CATEGORIES = "all";
 
 const EMPTY_FORM: ProductForm = {
   categoryId: "",
@@ -70,8 +76,19 @@ export default function ProductsPage() {
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES);
 
   const imageUpload = useImageUpload();
+
+  const visibleProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return products.filter(
+      (p) =>
+        (categoryFilter === ALL_CATEGORIES || p.categoryId === categoryFilter) &&
+        p.name.toLowerCase().includes(query)
+    );
+  }, [products, search, categoryFilter]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -199,6 +216,11 @@ export default function ProductsPage() {
     return <p className="text-muted-foreground">Cargando productos...</p>;
   }
 
+  const emptyMessage =
+    products.length === 0
+      ? "No hay productos. Creá el primero."
+      : "Ningún producto coincide con la búsqueda.";
+
   return (
     <div>
       <PageHeader
@@ -212,36 +234,95 @@ export default function ProductsPage() {
         }
       />
 
-      <div className="border border-border rounded-lg overflow-hidden">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nombre"
+            aria-label="Buscar productos por nombre"
+            className="pl-8"
+          />
+        </div>
+        <Select
+          value={categoryFilter}
+          onValueChange={(val) => setCategoryFilter(val ?? ALL_CATEGORIES)}
+        >
+          <SelectTrigger
+            aria-label="Filtrar por categoría"
+            className="w-full sm:w-56"
+          >
+            <SelectValue>
+              {categoryFilter === ALL_CATEGORIES
+                ? "Todas las categorías"
+                : getCategoryName(categoryFilter)}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_CATEGORIES}>Todas las categorías</SelectItem>
+            {categories.map((cat) => (
+              <SelectItem key={cat.id} value={cat.id}>
+                {cat.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {visibleProducts.length === 0 && (
+        <p className="md:hidden rounded-lg border border-border py-8 text-center text-sm text-muted-foreground">
+          {emptyMessage}
+        </p>
+      )}
+
+      {/* Below md: one card per product, actions visible without scrolling sideways */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {visibleProducts.map((product) => (
+          <ProductMobileCard
+            key={product.id}
+            product={product}
+            categoryName={getCategoryName(product.categoryId)}
+            onEdit={() => openEdit(product)}
+            onDelete={() => handleDelete(product.id)}
+          />
+        ))}
+      </div>
+
+      <div className="hidden md:block border border-border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16">Orden</TableHead>
               <TableHead>Nombre</TableHead>
               <TableHead>Categoría</TableHead>
               <TableHead className="text-right">Precio</TableHead>
               <TableHead className="text-right">Desc.</TableHead>
               <TableHead className="w-24">Estado</TableHead>
+              <TableHead className="w-16 text-right">Orden</TableHead>
               <TableHead className="w-24 text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {products.length === 0 && (
+            {visibleProducts.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                  No hay productos. Creá el primero.
+                  {emptyMessage}
                 </TableCell>
               </TableRow>
             )}
-            {products.map((product) => (
+            {visibleProducts.map((product) => (
               <TableRow key={product.id}>
-                <TableCell className="font-mono text-sm">{product.order}</TableCell>
                 <TableCell className="font-medium">{product.name}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
                   {getCategoryName(product.categoryId)}
                 </TableCell>
-                <TableCell className="text-right font-mono">
-                  ${product.price.toFixed(2)}
+                <TableCell className="text-right tabular-nums">
+                  {formatPrice(product.price)}
                 </TableCell>
                 <TableCell className="text-right">
                   {product.discount ? (
@@ -251,16 +332,27 @@ export default function ProductsPage() {
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={product.active ? "default" : "secondary"}>
-                    {product.active ? "Activo" : "Inactivo"}
-                  </Badge>
+                  <ActiveBadge active={product.active} />
+                </TableCell>
+                <TableCell className="text-right font-mono text-sm text-muted-foreground">
+                  {product.order}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Button variant="ghost" size="icon-xs" onClick={() => openEdit(product)}>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Editar ${product.name}`}
+                      onClick={() => openEdit(product)}
+                    >
                       <Pencil size={14} />
                     </Button>
-                    <Button variant="ghost" size="icon-xs" onClick={() => handleDelete(product.id)}>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Eliminar ${product.name}`}
+                      onClick={() => handleDelete(product.id)}
+                    >
                       <Trash2 size={14} />
                     </Button>
                   </div>
