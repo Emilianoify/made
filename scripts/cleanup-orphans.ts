@@ -60,6 +60,16 @@ async function main(): Promise<void> {
       }
     }
 
+    // The logo and favicon from Configuración → Apariencia live in the same
+    // upload directory; without this they would be swept as orphans.
+    const settings = await prisma.siteSettings.findMany({
+      select: { logoPublicId: true, faviconPublicId: true },
+    });
+    for (const row of settings) {
+      if (row.logoPublicId) referenced.set(row.logoPublicId, "Logo (Apariencia)");
+      if (row.faviconPublicId) referenced.set(row.faviconPublicId, "Favicon (Apariencia)");
+    }
+
     let entries: string[];
     try {
       entries = await readdir(dir);

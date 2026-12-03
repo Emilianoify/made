@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import PageHeader from "@/components/admin/page-header";
+import ActiveBadge from "@/components/admin/products/active-badge";
 import api from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { crossesMidnight } from "@/lib/time-range";
@@ -105,7 +106,7 @@ function RangeListEditor({
   const lastOneIsLocked = requireAtLeastOne && ranges.length === 1;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {ranges.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Sin franjas configuradas.
@@ -113,40 +114,44 @@ function RangeListEditor({
       )}
 
       {ranges.map((range, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <Input
-            type="time"
-            aria-label="Apertura"
-            value={range.openTime}
-            disabled={disabled}
-            onChange={(e) => onChange(index, "openTime", e.target.value)}
-            className="w-28"
-          />
-          <span className="text-sm text-muted-foreground">—</span>
-          <Input
-            type="time"
-            aria-label="Cierre"
-            value={range.closeTime}
-            disabled={disabled}
-            onChange={(e) => onChange(index, "closeTime", e.target.value)}
-            className="w-28"
-          />
+        // The +1 badge wraps below on narrow screens; the range itself never does.
+        <div key={index} className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            {/* Fixed width that fits "23:00" plus the native picker icon. */}
+            <Input
+              type="time"
+              aria-label="Apertura"
+              value={range.openTime}
+              disabled={disabled}
+              onChange={(e) => onChange(index, "openTime", e.target.value)}
+              className="w-[7.5rem] shrink-0"
+            />
+            <span className="text-sm text-muted-foreground">—</span>
+            <Input
+              type="time"
+              aria-label="Cierre"
+              value={range.closeTime}
+              disabled={disabled}
+              onChange={(e) => onChange(index, "closeTime", e.target.value)}
+              className="w-[7.5rem] shrink-0"
+            />
+
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Quitar franja"
+              disabled={disabled || lastOneIsLocked}
+              onClick={() => onRemove(index)}
+            >
+              <Trash2 size={14} />
+            </Button>
+          </div>
 
           {showsNextDayBadge(range) && (
             <Badge variant="secondary" title="Cierra al día siguiente">
               +1 día
             </Badge>
           )}
-
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Quitar franja"
-            disabled={disabled || lastOneIsLocked}
-            onClick={() => onRemove(index)}
-          >
-            <Trash2 size={14} />
-          </Button>
         </div>
       ))}
 
@@ -385,20 +390,9 @@ export default function HoursPage() {
 
       {/* ── Business hours ─────────────────────────────── */}
       <section className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">
-            Horario semanal
-          </h2>
-          <div className="flex items-center gap-3">
-            {hoursMsg && (
-              <span className="text-sm text-muted-foreground">{hoursMsg}</span>
-            )}
-            <Button onClick={saveHours} disabled={hoursSaving} size="sm">
-              <Save size={14} data-icon="inline-start" />
-              {hoursSaving ? SUCCESS_MESSAGES.SAVING : "Guardar"}
-            </Button>
-          </div>
-        </div>
+        <h2 className="mb-4 text-lg font-semibold text-foreground">
+          Horario semanal
+        </h2>
 
         <p className="mb-4 text-sm text-muted-foreground">
           Un día puede tener varias franjas. Si el cierre es anterior a la
@@ -406,13 +400,14 @@ export default function HoursPage() {
           con <span className="font-medium text-foreground">+1 día</span>.
         </p>
 
-        <div className="flex flex-col gap-3">
+        {/* One compact row per day: name + switch, then its windows (inline from md). */}
+        <div className="divide-y divide-border rounded-lg border border-border bg-card">
           {hours.map((day) => (
             <div
               key={day.dayOfWeek}
-              className="rounded-lg border border-border p-4"
+              className="flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-6"
             >
-              <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center justify-between md:w-52 md:shrink-0">
                 <span className="font-medium">{DAY_NAMES[day.dayOfWeek]}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">
@@ -428,18 +423,32 @@ export default function HoursPage() {
                 </div>
               </div>
 
-              <RangeListEditor
-                ranges={day.ranges}
-                disabled={!day.isOpen}
-                requireAtLeastOne={day.isOpen}
-                onChange={(index, field, value) =>
-                  changeDayRange(day.dayOfWeek, index, field, value)
-                }
-                onAdd={() => addDayRange(day.dayOfWeek)}
-                onRemove={(index) => removeDayRange(day.dayOfWeek, index)}
-              />
+              <div className="md:flex-1">
+                <RangeListEditor
+                  ranges={day.ranges}
+                  disabled={!day.isOpen}
+                  requireAtLeastOne={day.isOpen}
+                  onChange={(index, field, value) =>
+                    changeDayRange(day.dayOfWeek, index, field, value)
+                  }
+                  onAdd={() => addDayRange(day.dayOfWeek)}
+                  onRemove={(index) => removeDayRange(day.dayOfWeek, index)}
+                />
+              </div>
             </div>
           ))}
+        </div>
+
+        {/* Sticks to the bottom of the scroll area while the week is on screen,
+            so saving never means scrolling back up past seven days. */}
+        <div className="sticky bottom-0 z-10 mt-3 flex items-center justify-end gap-3 rounded-lg border border-border bg-background/95 px-4 py-3 backdrop-blur">
+          {hoursMsg && (
+            <span className="text-sm text-muted-foreground">{hoursMsg}</span>
+          )}
+          <Button onClick={saveHours} disabled={hoursSaving}>
+            <Save size={14} data-icon="inline-start" />
+            {hoursSaving ? SUCCESS_MESSAGES.SAVING : "Guardar"}
+          </Button>
         </div>
       </section>
 
@@ -483,9 +492,11 @@ export default function HoursPage() {
                     {formatExDate(ex.date)}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={ex.isOpen ? "default" : "secondary"}>
-                      {ex.isOpen ? "Abierto" : "Cerrado"}
-                    </Badge>
+                    <ActiveBadge
+                      active={ex.isOpen}
+                      activeLabel="Abierto"
+                      inactiveLabel="Cerrado"
+                    />
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {!ex.isOpen

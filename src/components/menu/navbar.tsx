@@ -3,6 +3,7 @@
 import { ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import { RESTAURANT } from "@/constants/restaurant";
+import { useBrandLogo } from "@/components/brand-provider";
 
 interface NavbarProps {
   totalItems: number;
@@ -10,12 +11,13 @@ interface NavbarProps {
 }
 
 export default function Navbar({ totalItems, onCartOpen }: NavbarProps) {
+  const logoUrl = useBrandLogo();
   return (
     <nav className="w-full border-b-4 border-gold bg-primary">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3">
           <Image
-            src={RESTAURANT.logo}
+            src={logoUrl}
             loading="eager"
             alt=""
             width={64}

@@ -17,7 +17,8 @@ export async function GET() {
   }));
 
   const totalOrders = groups.reduce((sum, g) => sum + g.count, 0);
-  const totalRevenue = groups.reduce((sum, g) => sum + g.total, 0);
+  // Pending orders may still be rejected and rejected ones were never paid.
+  const totalRevenue = groups.find((g) => g.status === "ACCEPTED")?.total ?? 0;
 
   const stats: OrderStats = { groups, totalOrders, totalRevenue };
 

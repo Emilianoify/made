@@ -148,3 +148,22 @@ model ScheduleExceptionRange {
   @@index([exceptionId])
   @@map("schedule_exception_ranges")
 }
+
+/// Appearance settings: a single row (`id = "default"`), created on first save.
+/// Every column is nullable and `null` means "use the default brand"
+/// (`DEFAULT_BRAND` in src/constants/site-settings.ts), so restoring the
+/// defaults is setting the columns back to null.
+model SiteSettings {
+  id              String   @id @default("default")
+  logoUrl         String?
+  logoPublicId    String?
+  faviconUrl      String?
+  faviconPublicId String?
+  primaryColor    String?
+  accentColor     String?
+  backgroundColor String?
+  fontKey         String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("site_settings")
+}

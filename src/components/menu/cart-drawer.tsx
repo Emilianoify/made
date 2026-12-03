@@ -5,6 +5,7 @@ import { ShoppingBag, Bike, Store } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import CartItemRow from "./cart-item-row";
+import { formatPrice } from "@/lib/format";
 import {
   Sheet,
   SheetContent,
@@ -454,13 +455,13 @@ export default function CartDrawer({
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="text-muted-foreground">
-                    ${subtotal.toFixed(2)}
+                    {formatPrice(subtotal)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium text-success">Descuento</span>
                   <span className="font-medium text-success">
-                    -${discount.toFixed(2)}
+                    -{formatPrice(discount)}
                   </span>
                 </div>
               </>
@@ -468,7 +469,7 @@ export default function CartDrawer({
             <div className="flex items-center justify-between">
               <span className="font-semibold text-foreground">Total</span>
               <span className="text-xl font-bold text-gold-text">
-                ${total.toFixed(2)}
+                {formatPrice(total)}
               </span>
             </div>
 

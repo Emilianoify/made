@@ -42,8 +42,13 @@ const EXPECTED: Record<string, Record<string, "admin" | "staff" | "public">> = {
   "orders/bulk-status/route.ts": { PATCH: "staff" },
   "orders/stats/route.ts": { GET: "admin" },
 
+  // The dashboard summary is open to staff, but only the owner's copy carries
+  // money; the route strips it for everyone else.
+  "dashboard/summary/route.ts": { GET: "staff" },
+
   // Images are menu content.
   "upload/route.ts": { POST: "admin", DELETE: "admin" },
+  "settings/route.ts": { GET: "public", PATCH: "admin" },
 };
 
 const API_DIR = join(process.cwd(), "src", "app", "api");
@@ -103,6 +108,7 @@ describe("the shape of the matrix", () => {
       "hours/exceptions/route.ts",
       "hours/exceptions/[id]/route.ts",
       "upload/route.ts",
+      "settings/route.ts",
     ];
 
     for (const file of menu) {

@@ -76,4 +76,7 @@ export const ERROR_MESSAGES = {
   SETTINGS_FIELDS_REQUIRED: "Completá todos los campos",
   PASSWORD_TOO_SHORT: "La nueva contraseña debe tener al menos 6 caracteres",
   PASSWORDS_DO_NOT_MATCH: "Las contraseñas no coinciden",
+
+  // Settings / appearance
+  INVALID_COLOR: "Ingresá los colores en formato #rrggbb",
 } as const;
