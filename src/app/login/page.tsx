@@ -4,10 +4,12 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { RESTAURANT } from "@/constants/restaurant";
+import { useBrandLogo } from "@/components/brand-provider";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 
 export default function LoginPage() {
+  const logoUrl = useBrandLogo();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,7 +72,7 @@ export default function LoginPage() {
           */}
           <div className="flex size-20 items-center justify-center rounded-full bg-primary">
             <Image
-              src={RESTAURANT.logo}
+              src={logoUrl}
               loading="eager"
               alt=""
               width={64}

@@ -1,38 +1,41 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import BrandProvider from "@/components/brand-provider";
+import { getBrand } from "@/lib/brand";
+import { FONTS, geistMono } from "@/lib/fonts";
+import { themeOverrides } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBrand();
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+  return {
+    title: "Made — Menú Digital",
+    description: "Menú digital de Made",
+    icons: {
+      icon: brand.faviconUrl,
+    },
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Made — Menú Digital",
-  description: "Menú digital de Made",
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const brand = await getBrand();
+
   return (
     <html
       lang="es-AR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${FONTS[brand.fontKey].variable} ${geistMono.variable} h-full antialiased`}
+      // Custom properties on <html> outrank the `:root` palette in globals.css.
+      // Every value is a validated #rrggbb, derived by src/lib/theme.ts.
+      style={themeOverrides(brand) as CSSProperties}
     >
       <body className="min-h-full flex flex-col " suppressHydrationWarning>
-        {children}
+        <BrandProvider logoUrl={brand.logoUrl}>{children}</BrandProvider>
         <Toaster position="bottom-center" />
       </body>
     </html>
