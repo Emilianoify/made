@@ -3,19 +3,29 @@
 import { createContext, useContext } from "react";
 import { DEFAULT_BRAND } from "@/constants/site-settings";
 
-const LogoContext = createContext<string>(DEFAULT_BRAND.logoUrl);
+interface BrandContextValue {
+  logoUrl: string;
+  siteName: string;
+}
 
-/** Hands the configured logo to client components (navbar, login). */
+const BrandContext = createContext<BrandContextValue>({
+  logoUrl: DEFAULT_BRAND.logoUrl,
+  siteName: DEFAULT_BRAND.siteName,
+});
+
+/** Hands the configured logo and name to client components (navbar, login, sidebar). */
 export default function BrandProvider({
   logoUrl,
+  siteName,
   children,
-}: {
-  logoUrl: string;
-  children: React.ReactNode;
-}) {
-  return <LogoContext.Provider value={logoUrl}>{children}</LogoContext.Provider>;
+}: BrandContextValue & { children: React.ReactNode }) {
+  return <BrandContext.Provider value={{ logoUrl, siteName }}>{children}</BrandContext.Provider>;
 }
 
 export function useBrandLogo(): string {
-  return useContext(LogoContext);
+  return useContext(BrandContext).logoUrl;
+}
+
+export function useBrandName(): string {
+  return useContext(BrandContext).siteName;
 }

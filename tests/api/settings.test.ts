@@ -32,6 +32,7 @@ const STORED = {
   accentColor: null,
   backgroundColor: null,
   fontKey: null,
+  siteName: "Maade",
   updatedAt: new Date("2026-12-01T00:00:00.000Z"),
 };
 
@@ -69,6 +70,7 @@ describe("GET /api/settings", () => {
         accentColor: null,
         backgroundColor: null,
         fontKey: null,
+        siteName: "Maade",
         updatedAt: "2026-12-01T00:00:00.000Z",
       },
     });
@@ -87,6 +89,7 @@ describe("GET /api/settings", () => {
       accentColor: null,
       backgroundColor: null,
       fontKey: null,
+      siteName: null,
       updatedAt: null,
     });
   });
@@ -130,6 +133,18 @@ describe("PATCH /api/settings", () => {
     expect(body.data.fontKey).toBe("lora");
     expect(mocks.revalidateTag).toHaveBeenCalledWith("site-settings", { expire: 0 });
     expect(mocks.deleteImage).not.toHaveBeenCalled();
+  });
+
+  it("persists a trimmed site name and rejects a blank one", async () => {
+    const res = await patch({ siteName: "  Maade  " });
+    expect(res.status).toBe(200);
+    expect(mocks.upsertSiteSettings).toHaveBeenCalledWith({ siteName: "Maade" });
+    expect((await res.json()).data.siteName).toBe("Maade");
+
+    mocks.upsertSiteSettings.mockClear();
+    const blank = await patch({ siteName: "   " });
+    expect(blank.status).toBe(400);
+    expect(mocks.upsertSiteSettings).not.toHaveBeenCalled();
   });
 
   it("deletes the previous logo file once a new one is saved", async () => {

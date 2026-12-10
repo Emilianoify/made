@@ -10,11 +10,13 @@ export interface SiteSettings {
   accentColor: string | null;
   backgroundColor: string | null;
   fontKey: FontKey | null;
+  siteName: string | null;
   updatedAt: string | null;
 }
 
 /** Settings with every default applied — what the page actually renders. */
 export interface Brand {
+  siteName: string;
   logoUrl: string;
   faviconUrl: string;
   primaryColor: string;

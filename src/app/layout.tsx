@@ -11,8 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrand();
 
   return {
-    title: "Made — Menú Digital",
-    description: "Menú digital de Made",
+    title: `${brand.siteName} — Menú Digital`,
+    description: `Menú digital de ${brand.siteName}`,
     icons: {
       icon: brand.faviconUrl,
     },
@@ -35,7 +35,7 @@ export default async function RootLayout({
       style={themeOverrides(brand) as CSSProperties}
     >
       <body className="min-h-full flex flex-col " suppressHydrationWarning>
-        <BrandProvider logoUrl={brand.logoUrl}>{children}</BrandProvider>
+        <BrandProvider logoUrl={brand.logoUrl} siteName={brand.siteName}>{children}</BrandProvider>
         <Toaster position="bottom-center" />
       </body>
     </html>

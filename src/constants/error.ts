@@ -79,4 +79,5 @@ export const ERROR_MESSAGES = {
 
   // Settings / appearance
   INVALID_COLOR: "Ingresá los colores en formato #rrggbb",
+  SITE_NAME_REQUIRED: "Ingresá el nombre del local",
 } as const;

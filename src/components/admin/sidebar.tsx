@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RESTAURANT } from "@/constants/restaurant";
+import { useBrandName } from "@/components/brand-provider";
 import { isNavItemActive, navItemsFor } from "@/constants/admin-nav";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/generated/prisma/client";
@@ -16,6 +16,7 @@ interface SidebarProps {
 
 export default function Sidebar({ role, collapsed = false, onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const siteName = useBrandName();
   const items = navItemsFor(role);
 
   return (
@@ -28,9 +29,9 @@ export default function Sidebar({ role, collapsed = false, onNavigate }: Sidebar
       >
         <span
           className="truncate text-lg font-bold text-sidebar-foreground"
-          title={collapsed ? RESTAURANT.name : undefined}
+          title={collapsed ? siteName : undefined}
         >
-          {collapsed ? RESTAURANT.name.charAt(0) : RESTAURANT.name}
+          {collapsed ? siteName.charAt(0) : siteName}
         </span>
       </div>
 

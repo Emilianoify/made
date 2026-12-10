@@ -163,6 +163,7 @@ model SiteSettings {
   accentColor     String?
   backgroundColor String?
   fontKey         String?
+  siteName        String?
   updatedAt       DateTime @updatedAt
 
   @@map("site_settings")

@@ -7,12 +7,19 @@ export const SITE_SETTINGS_ID = "default";
 /** Cache tag for the settings read by the root layout. */
 export const SITE_SETTINGS_TAG = "site-settings";
 
+/** Longest site name the navbar and sidebar can still show on one line. */
+export const SITE_NAME_MAX_LENGTH = 40;
+
+/** Printable text only: the name is shown on one line and in the tab title. */
+export const SITE_NAME_PATTERN = /^[^\p{Cc}]+$/u;
+
 /**
  * What a `null` setting falls back to: the original Made brand. These three
  * colors are the inputs `src/lib/theme.ts` derives the palette from; with them
  * the stylesheet in `globals.css` is used as-is.
  */
 export const DEFAULT_BRAND = {
+  siteName: RESTAURANT.name,
   logoUrl: RESTAURANT.logo,
   faviconUrl: "/favicon.ico",
   primaryColor: "#2b2118",

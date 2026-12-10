@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { useBrandName } from "@/components/brand-provider";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { CartItem } from "@/types/cart";
 import type { PaymentMethod } from "@/types/payment-method";
@@ -84,6 +85,7 @@ export default function CartDrawer({
   onClear,
   isStoreOpen,
 }: CartDrawerProps) {
+  const siteName = useBrandName();
   const [deliveryType, setDeliveryType] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
   const [customerName, setCustomerName] = useState("");
   const [address, setAddress] = useState("");
@@ -210,7 +212,7 @@ export default function CartDrawer({
         phone: form.deliveryType === "DELIVERY" ? form.phone : undefined,
         paymentMethod: selectedMethod?.name,
         scheduledTime: form.scheduledTime,
-      });
+      }, siteName);
 
       if (whatsappTab) {
         whatsappTab.location.href = url;

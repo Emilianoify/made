@@ -46,8 +46,18 @@ describe("updateSiteSettingsSchema", () => {
       accentColor: null,
       backgroundColor: null,
       fontKey: null,
+      siteName: null,
     };
     expect(updateSiteSettingsSchema.parse(all)).toEqual(all);
+  });
+
+  it("trims the site name and rejects blank, multi-line or overlong names", () => {
+    expect(updateSiteSettingsSchema.parse({ siteName: "  Maade " })).toEqual({ siteName: "Maade" });
+    expect(updateSiteSettingsSchema.safeParse({ siteName: "" }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ siteName: "   " }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ siteName: "Ma\nade" }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ siteName: "x".repeat(41) }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ siteName: "x".repeat(40) }).success).toBe(true);
   });
 
   it("accepts a stored image whose URL and key belong together", () => {

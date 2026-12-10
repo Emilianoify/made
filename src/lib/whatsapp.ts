@@ -21,7 +21,8 @@ export function buildWhatsAppUrl(
   items: CartItem[],
   total: number,
   discount: number,
-  checkout: CheckoutData
+  checkout: CheckoutData,
+  siteName: string = RESTAURANT.name
 ): string {
   const itemLines = items.map(formatCartItem).join("\n");
 
@@ -40,7 +41,7 @@ export function buildWhatsAppUrl(
     checkout.deliveryType === "DELIVERY" ? "Delivery" : "Retiro en local";
 
   const lines = [
-    `${RESTAURANT.name} - Pedido #${checkout.orderNumber}`,
+    `${siteName} - Pedido #${checkout.orderNumber}`,
     `Fecha: ${dateStr} ${timeStr}`,
     "",
     `Nombre: ${checkout.customerName || "—"}`,

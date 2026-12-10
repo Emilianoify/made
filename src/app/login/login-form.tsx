@@ -3,13 +3,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { RESTAURANT } from "@/constants/restaurant";
-import { useBrandLogo } from "@/components/brand-provider";
+import { useBrandLogo, useBrandName } from "@/components/brand-provider";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 
 export default function LoginForm() {
   const logoUrl = useBrandLogo();
+  const siteName = useBrandName();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -94,7 +94,7 @@ export default function LoginForm() {
             />
           </div>
           <h1 className="text-xl font-bold text-foreground">
-            {RESTAURANT.name} — Admin
+            {siteName} — Admin
           </h1>
         </div>
 

@@ -15,8 +15,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { FONTS } from "@/lib/fonts";
 import { deriveTheme, themeWarnings, type BrandColors } from "@/lib/theme";
 import { FONT_OPTIONS, type FontKey } from "@/constants/fonts";
-import { DEFAULT_BRAND } from "@/constants/site-settings";
-import { RESTAURANT } from "@/constants/restaurant";
+import { DEFAULT_BRAND, SITE_NAME_MAX_LENGTH } from "@/constants/site-settings";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 import type { ApiResponse, SiteSettings } from "@/types";
@@ -47,6 +46,7 @@ export default function AppearanceSettings() {
   const { resetImage: resetFavicon } = favicon;
 
   const [colors, setColors] = useState<BrandColors>(DEFAULT_COLORS);
+  const [siteName, setSiteName] = useState<string>(DEFAULT_BRAND.siteName);
   const [fontKey, setFontKey] = useState<FontKey>(DEFAULT_BRAND.fontKey);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -65,6 +65,7 @@ export default function AppearanceSettings() {
           accentColor: s.accentColor ?? DEFAULT_COLORS.accentColor,
           backgroundColor: s.backgroundColor ?? DEFAULT_COLORS.backgroundColor,
         });
+        setSiteName(s.siteName ?? DEFAULT_BRAND.siteName);
         setFontKey(s.fontKey ?? DEFAULT_BRAND.fontKey);
         resetLogo(s.logoUrl, s.logoPublicId);
         resetFavicon(s.faviconUrl, s.faviconPublicId);
@@ -78,6 +79,7 @@ export default function AppearanceSettings() {
   }, [resetLogo, resetFavicon]);
 
   const colorsValid = COLOR_FIELDS.every(({ key }) => HEX_COLOR.test(colors[key]));
+  const trimmedName = siteName.trim();
 
   const previewColors = useMemo<BrandColors>(
     () =>
@@ -120,6 +122,10 @@ export default function AppearanceSettings() {
   }
 
   async function handleSave() {
+    if (!trimmedName) {
+      setError(ERROR_MESSAGES.SITE_NAME_REQUIRED);
+      return;
+    }
     if (!colorsValid) {
       setError(ERROR_MESSAGES.INVALID_COLOR);
       return;
@@ -130,6 +136,7 @@ export default function AppearanceSettings() {
         primaryColor: orNull(colors.primaryColor, DEFAULT_COLORS.primaryColor),
         accentColor: orNull(colors.accentColor, DEFAULT_COLORS.accentColor),
         backgroundColor: orNull(colors.backgroundColor, DEFAULT_COLORS.backgroundColor),
+        siteName: trimmedName === DEFAULT_BRAND.siteName ? null : trimmedName,
         fontKey: fontKey === DEFAULT_BRAND.fontKey ? null : fontKey,
         logoUrl: logo.url,
         logoPublicId: logo.publicId,
@@ -141,7 +148,7 @@ export default function AppearanceSettings() {
   }
 
   async function handleRestore() {
-    if (!confirm("¿Volver al logo, los colores y la fuente originales?")) return;
+    if (!confirm("¿Volver al nombre, el logo, los colores y la fuente originales?")) return;
 
     logo.clearImage();
     favicon.clearImage();
@@ -150,6 +157,7 @@ export default function AppearanceSettings() {
         primaryColor: null,
         accentColor: null,
         backgroundColor: null,
+        siteName: null,
         fontKey: null,
         logoUrl: null,
         logoPublicId: null,
@@ -160,6 +168,7 @@ export default function AppearanceSettings() {
     );
     if (restored) {
       setColors(DEFAULT_COLORS);
+      setSiteName(DEFAULT_BRAND.siteName);
       setFontKey(DEFAULT_BRAND.fontKey);
     }
   }
@@ -175,7 +184,7 @@ export default function AppearanceSettings() {
       <div>
         <h2 className="text-lg font-semibold text-foreground">Apariencia</h2>
         <p className="text-sm text-muted-foreground">
-          Logo, colores y fuente del menú y del panel. Los cambios se aplican al guardar.
+          Nombre, logo, colores y fuente del menú y del panel. Los cambios se aplican al guardar.
         </p>
       </div>
 
@@ -185,6 +194,20 @@ export default function AppearanceSettings() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="site-name">Nombre</Label>
+            <Input
+              id="site-name"
+              value={siteName}
+              onChange={(e) => setSiteName(e.target.value)}
+              aria-invalid={!trimmedName}
+              maxLength={SITE_NAME_MAX_LENGTH}
+            />
+            <span className="text-xs text-muted-foreground">
+              Se muestra en la barra superior, el panel, la pestaña del navegador y el mensaje de WhatsApp.
+            </span>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <ImageUpload hook={logo} label="Logo" />
@@ -285,7 +308,7 @@ export default function AppearanceSettings() {
                 />
                 <div className="flex flex-col">
                   <span className="text-xl leading-none font-bold text-primary-foreground">
-                    {RESTAURANT.name}
+                    {trimmedName || DEFAULT_BRAND.siteName}
                   </span>
                   <span className="mt-1 text-[0.6875rem] tracking-[0.18em] text-gold uppercase">
                     Hecho por nosotros

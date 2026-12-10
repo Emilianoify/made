@@ -2,8 +2,7 @@
 
 import { ShoppingCart } from "lucide-react";
 import Image from "next/image";
-import { RESTAURANT } from "@/constants/restaurant";
-import { useBrandLogo } from "@/components/brand-provider";
+import { useBrandLogo, useBrandName } from "@/components/brand-provider";
 
 interface NavbarProps {
   totalItems: number;
@@ -12,6 +11,7 @@ interface NavbarProps {
 
 export default function Navbar({ totalItems, onCartOpen }: NavbarProps) {
   const logoUrl = useBrandLogo();
+  const siteName = useBrandName();
   return (
     <nav className="w-full border-b-4 border-gold bg-primary">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -26,7 +26,7 @@ export default function Navbar({ totalItems, onCartOpen }: NavbarProps) {
           />
           <div className="flex flex-col">
             <span className="text-2xl leading-none font-bold tracking-wide text-primary-foreground">
-              {RESTAURANT.name}
+              {siteName}
             </span>
             {/* The tagline is on the mark itself; saying it out loud costs a line and buys the whole tone. */}
             <span className="mt-1 text-[0.6875rem] tracking-[0.18em] text-gold uppercase">

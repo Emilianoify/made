@@ -144,8 +144,9 @@ describe("resolveBrand", () => {
         accentColor: null,
         backgroundColor: null,
         fontKey: "lora",
+        siteName: "Maade",
       })
-    ).toEqual({ ...DEFAULT_BRAND, logoUrl: "/uploads/0b6c8e0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e.webp", primaryColor: "#1e3a5f", fontKey: "lora" });
+    ).toEqual({ ...DEFAULT_BRAND, siteName: "Maade", logoUrl: "/uploads/0b6c8e0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e.webp", primaryColor: "#1e3a5f", fontKey: "lora" });
   });
 
   it("ignores a stored value that is no longer valid", () => {
@@ -157,6 +158,7 @@ describe("resolveBrand", () => {
         accentColor: null,
         backgroundColor: null,
         fontKey: "removed-font",
+        siteName: "  ",
       })
     ).toEqual(DEFAULT_BRAND);
   });

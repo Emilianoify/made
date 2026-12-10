@@ -22,6 +22,7 @@ function serializeSettings(s: StoredSettings): SiteSettings {
     accentColor: s?.accentColor ?? null,
     backgroundColor: s?.backgroundColor ?? null,
     fontKey: (s?.fontKey as FontKey | null | undefined) ?? null,
+    siteName: s?.siteName ?? null,
     updatedAt: s ? toISOString(s.updatedAt) : null,
   };
 }

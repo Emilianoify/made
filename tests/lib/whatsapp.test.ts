@@ -71,6 +71,20 @@ describe("buildWhatsAppUrl", () => {
     expect(message).toMatch(/^Fecha: \d{2}\/\d{2}\/\d{2} \d{1,2}:\d{2}/m);
   });
 
+  it("heads the message with the configured site name when one is given", () => {
+    const message = messageOf(
+      buildWhatsAppUrl(
+        [item()],
+        100,
+        0,
+        { customerName: "Ana", orderNumber: 42, deliveryType: "PICKUP" },
+        "Maade"
+      )
+    );
+
+    expect(message.split("\n")[0]).toBe("Maade - Pedido #42");
+  });
+
   it("lists each line as (subtotal) unit x qty name", () => {
     const message = messageOf(
       buildWhatsAppUrl(
