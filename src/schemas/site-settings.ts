@@ -9,6 +9,8 @@ import {
   SITE_NAME_MAX_LENGTH,
   SITE_NAME_PATTERN,
   TAGLINE_MAX_LENGTH,
+  WHATSAPP_MAX_DIGITS,
+  WHATSAPP_MIN_DIGITS,
 } from "@/constants/site-settings";
 
 /**
@@ -40,6 +42,22 @@ const tagline = z
   .nullable()
   .optional();
 
+/**
+ * Accepts how people write a number ("+54 9 11 3668-3319") and stores only the
+ * digits: that is all `wa.me` takes, and nothing else can end up in the link.
+ */
+const whatsappNumber = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s\-().]/g, "").replace(/^\+/, ""))
+  .refine((value) => /^\d+$/.test(value), "El teléfono solo puede tener números")
+  .refine(
+    (value) => value.length >= WHATSAPP_MIN_DIGITS && value.length <= WHATSAPP_MAX_DIGITS,
+    `El teléfono tiene que tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos, con el código de país`
+  )
+  .nullable()
+  .optional();
+
 const imageUrl = z
   .string()
   .regex(STORED_IMAGE_URL_PATTERN, "URL de imagen inválida")
@@ -67,6 +85,7 @@ export const updateSiteSettingsSchema = z
   .object({
     siteName,
     tagline,
+    whatsappNumber,
     logoUrl: imageUrl,
     logoPublicId: imageKey,
     faviconUrl: imageUrl,

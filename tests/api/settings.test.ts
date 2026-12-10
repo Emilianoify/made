@@ -34,6 +34,7 @@ const STORED = {
   fontKey: null,
   siteName: "Maade",
   tagline: "Café de autor",
+  whatsappNumber: "5491100001111",
   updatedAt: new Date("2026-12-01T00:00:00.000Z"),
 };
 
@@ -73,6 +74,7 @@ describe("GET /api/settings", () => {
         fontKey: null,
         siteName: "Maade",
         tagline: "Café de autor",
+        whatsappNumber: "5491100001111",
         updatedAt: "2026-12-01T00:00:00.000Z",
       },
     });
@@ -93,6 +95,7 @@ describe("GET /api/settings", () => {
       fontKey: null,
       siteName: null,
       tagline: null,
+      whatsappNumber: null,
       updatedAt: null,
     });
   });
@@ -158,6 +161,17 @@ describe("PATCH /api/settings", () => {
     mocks.upsertSiteSettings.mockClear();
     const blank = await patch({ tagline: "  " });
     expect(blank.status).toBe(400);
+    expect(mocks.upsertSiteSettings).not.toHaveBeenCalled();
+  });
+
+  it("persists the WhatsApp number as digits and rejects a malformed one", async () => {
+    const res = await patch({ whatsappNumber: "+54 9 11 5555-0000" });
+    expect(res.status).toBe(200);
+    expect(mocks.upsertSiteSettings).toHaveBeenCalledWith({ whatsappNumber: "5491155550000" });
+
+    mocks.upsertSiteSettings.mockClear();
+    const bad = await patch({ whatsappNumber: "hola" });
+    expect(bad.status).toBe(400);
     expect(mocks.upsertSiteSettings).not.toHaveBeenCalled();
   });
 

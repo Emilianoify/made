@@ -165,6 +165,7 @@ model SiteSettings {
   fontKey         String?
   siteName        String?
   tagline         String?
+  whatsappNumber  String?
   updatedAt       DateTime @updatedAt
 
   @@map("site_settings")

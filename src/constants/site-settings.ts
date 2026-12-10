@@ -13,6 +13,10 @@ export const SITE_NAME_MAX_LENGTH = 40;
 /** Longest tagline the navbar can still show on one line (it is uppercase and letter-spaced). */
 export const TAGLINE_MAX_LENGTH = 30;
 
+/** Digits of an international number, country code included (E.164 allows 15). */
+export const WHATSAPP_MIN_DIGITS = 8;
+export const WHATSAPP_MAX_DIGITS = 15;
+
 /** Printable text only: the name is shown on one line and in the tab title. */
 export const SITE_NAME_PATTERN = /^[^\p{Cc}]+$/u;
 
@@ -24,6 +28,7 @@ export const SITE_NAME_PATTERN = /^[^\p{Cc}]+$/u;
 export const DEFAULT_BRAND = {
   siteName: RESTAURANT.name,
   tagline: "Hecho por nosotros",
+  whatsappNumber: RESTAURANT.whatsappNumber,
   logoUrl: RESTAURANT.logo,
   faviconUrl: "/favicon.ico",
   primaryColor: "#2b2118",

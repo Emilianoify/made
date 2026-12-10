@@ -48,6 +48,7 @@ export default function AppearanceSettings() {
   const [colors, setColors] = useState<BrandColors>(DEFAULT_COLORS);
   const [siteName, setSiteName] = useState<string>(DEFAULT_BRAND.siteName);
   const [tagline, setTagline] = useState<string>(DEFAULT_BRAND.tagline);
+  const [whatsapp, setWhatsapp] = useState<string>(DEFAULT_BRAND.whatsappNumber);
   const [fontKey, setFontKey] = useState<FontKey>(DEFAULT_BRAND.fontKey);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -68,6 +69,7 @@ export default function AppearanceSettings() {
         });
         setSiteName(s.siteName ?? DEFAULT_BRAND.siteName);
         setTagline(s.tagline ?? DEFAULT_BRAND.tagline);
+        setWhatsapp(s.whatsappNumber ?? DEFAULT_BRAND.whatsappNumber);
         setFontKey(s.fontKey ?? DEFAULT_BRAND.fontKey);
         resetLogo(s.logoUrl, s.logoPublicId);
         resetFavicon(s.faviconUrl, s.faviconPublicId);
@@ -83,6 +85,7 @@ export default function AppearanceSettings() {
   const colorsValid = COLOR_FIELDS.every(({ key }) => HEX_COLOR.test(colors[key]));
   const trimmedName = siteName.trim();
   const trimmedTagline = tagline.trim();
+  const trimmedWhatsapp = whatsapp.trim();
 
   const previewColors = useMemo<BrandColors>(
     () =>
@@ -142,6 +145,8 @@ export default function AppearanceSettings() {
         siteName: trimmedName === DEFAULT_BRAND.siteName ? null : trimmedName,
         tagline:
           !trimmedTagline || trimmedTagline === DEFAULT_BRAND.tagline ? null : trimmedTagline,
+        whatsappNumber:
+          !trimmedWhatsapp || trimmedWhatsapp === DEFAULT_BRAND.whatsappNumber ? null : trimmedWhatsapp,
         fontKey: fontKey === DEFAULT_BRAND.fontKey ? null : fontKey,
         logoUrl: logo.url,
         logoPublicId: logo.publicId,
@@ -153,7 +158,7 @@ export default function AppearanceSettings() {
   }
 
   async function handleRestore() {
-    if (!confirm("¿Volver al nombre, el slogan, el logo, los colores y la fuente originales?")) return;
+    if (!confirm("¿Volver al nombre, el slogan, el teléfono, el logo, los colores y la fuente originales?")) return;
 
     logo.clearImage();
     favicon.clearImage();
@@ -164,6 +169,7 @@ export default function AppearanceSettings() {
         backgroundColor: null,
         siteName: null,
         tagline: null,
+        whatsappNumber: null,
         fontKey: null,
         logoUrl: null,
         logoPublicId: null,
@@ -176,6 +182,7 @@ export default function AppearanceSettings() {
       setColors(DEFAULT_COLORS);
       setSiteName(DEFAULT_BRAND.siteName);
       setTagline(DEFAULT_BRAND.tagline);
+      setWhatsapp(DEFAULT_BRAND.whatsappNumber);
       setFontKey(DEFAULT_BRAND.fontKey);
     }
   }
@@ -225,6 +232,21 @@ export default function AppearanceSettings() {
             />
             <span className="text-xs text-muted-foreground">
               Va debajo del nombre en la barra superior. Si lo dejás vacío, se usa el original.
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="site-whatsapp">Teléfono de WhatsApp</Label>
+            <Input
+              id="site-whatsapp"
+              type="tel"
+              inputMode="tel"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              placeholder="+54 9 11 1234-5678"
+            />
+            <span className="text-xs text-muted-foreground">
+              A este número llegan los pedidos. Incluí el código de país. Si lo dejás vacío, se usa el original.
             </span>
           </div>
 

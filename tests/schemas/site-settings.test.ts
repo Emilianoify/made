@@ -48,6 +48,7 @@ describe("updateSiteSettingsSchema", () => {
       fontKey: null,
       siteName: null,
       tagline: null,
+      whatsappNumber: null,
     };
     expect(updateSiteSettingsSchema.parse(all)).toEqual(all);
   });
@@ -67,6 +68,16 @@ describe("updateSiteSettingsSchema", () => {
     expect(updateSiteSettingsSchema.safeParse({ tagline: "a\nb" }).success).toBe(false);
     expect(updateSiteSettingsSchema.safeParse({ tagline: "x".repeat(31) }).success).toBe(false);
     expect(updateSiteSettingsSchema.safeParse({ tagline: "x".repeat(30) }).success).toBe(true);
+  });
+
+  it("keeps only the digits of the WhatsApp number and rejects anything else", () => {
+    expect(updateSiteSettingsSchema.parse({ whatsappNumber: " +54 9 11 3668-3319 " })).toEqual({
+      whatsappNumber: "5491136683319",
+    });
+    expect(updateSiteSettingsSchema.safeParse({ whatsappNumber: "abc12345678" }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ whatsappNumber: "1234567" }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ whatsappNumber: "1".repeat(16) }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ whatsappNumber: "1".repeat(15) }).success).toBe(true);
   });
 
   it("accepts a stored image whose URL and key belong together", () => {

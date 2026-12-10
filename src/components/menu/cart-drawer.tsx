@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { useBrandName } from "@/components/brand-provider";
+import { useBrandName, useBrandWhatsappNumber } from "@/components/brand-provider";
 import { ERROR_MESSAGES } from "@/constants/error";
 import type { CartItem } from "@/types/cart";
 import type { PaymentMethod } from "@/types/payment-method";
@@ -33,7 +33,6 @@ const baseSchema = z.object({
   deliveryType: z.enum(["DELIVERY", "PICKUP"]),
   customerName: z.string().min(1, "Nombre requerido"),
   paymentMethod: z.string().min(1, "Seleccioná un medio de pago"),
-  scheduledTime: z.string().optional(),
 });
 
 const deliverySchema = baseSchema.extend({
@@ -86,11 +85,11 @@ export default function CartDrawer({
   isStoreOpen,
 }: CartDrawerProps) {
   const siteName = useBrandName();
+  const whatsappNumber = useBrandWhatsappNumber();
   const [deliveryType, setDeliveryType] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
   const [customerName, setCustomerName] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
-  const [scheduledTime, setScheduledTime] = useState("");
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -117,7 +116,6 @@ export default function CartDrawer({
       customerName: customerName.trim(),
       address: address.trim(),
       phone: phone.trim(),
-      scheduledTime: scheduledTime.trim() || undefined,
       paymentMethod: paymentMethodId,
     };
 
@@ -211,8 +209,7 @@ export default function CartDrawer({
         address: form.deliveryType === "DELIVERY" ? form.address : undefined,
         phone: form.deliveryType === "DELIVERY" ? form.phone : undefined,
         paymentMethod: selectedMethod?.name,
-        scheduledTime: form.scheduledTime,
-      }, siteName);
+      }, siteName, whatsappNumber);
 
       if (whatsappTab) {
         whatsappTab.location.href = url;
@@ -236,7 +233,6 @@ export default function CartDrawer({
     setCustomerName("");
     setAddress("");
     setPhone("");
-    setScheduledTime("");
     setPaymentMethodId("");
     setErrors({});
     setDeliveryType("DELIVERY");
@@ -393,22 +389,6 @@ export default function CartDrawer({
                   </div>
                 </>
               )}
-
-              {/* ── Horario opcional ── */}
-              <div className="mt-3 flex flex-col gap-1.5">
-                <label htmlFor="cart-time" className="text-xs font-medium text-muted-foreground">
-                  Horario preferido{" "}
-                  <span className="text-muted-foreground/70">(opcional)</span>
-                </label>
-                <input
-                  id="cart-time"
-                  type="text"
-                  value={scheduledTime}
-                  onChange={(e) => setScheduledTime(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/40"
-                  placeholder="Ej. 13:30"
-                />
-              </div>
 
               {/* ── Medio de pago ── */}
               <div className="mt-3 flex flex-col gap-1.5">

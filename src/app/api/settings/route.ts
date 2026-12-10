@@ -24,6 +24,7 @@ function serializeSettings(s: StoredSettings): SiteSettings {
     fontKey: (s?.fontKey as FontKey | null | undefined) ?? null,
     siteName: s?.siteName ?? null,
     tagline: s?.tagline ?? null,
+    whatsappNumber: s?.whatsappNumber ?? null,
     updatedAt: s ? toISOString(s.updatedAt) : null,
   };
 }

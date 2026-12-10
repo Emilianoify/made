@@ -12,6 +12,7 @@ export interface SiteSettings {
   fontKey: FontKey | null;
   siteName: string | null;
   tagline: string | null;
+  whatsappNumber: string | null;
   updatedAt: string | null;
 }
 
@@ -19,6 +20,7 @@ export interface SiteSettings {
 export interface Brand {
   siteName: string;
   tagline: string;
+  whatsappNumber: string;
   logoUrl: string;
   faviconUrl: string;
   primaryColor: string;

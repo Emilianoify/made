@@ -40,7 +40,7 @@ describe("buildWhatsAppUrl", () => {
       deliveryType: "PICKUP",
     });
 
-    expect(url.startsWith(`https://wa.me/${RESTAURANT.whatsappNumber}?text=`)).toBe(
+    expect(url.startsWith(`https://wa.me/${RESTAURANT.whatsappNumber.replace(/\D/g, "")}?text=`)).toBe(
       true
     );
   });
@@ -164,17 +164,17 @@ describe("buildWhatsAppUrl", () => {
     });
   });
 
-  it("includes the scheduled time when the customer picked one", () => {
-    const message = messageOf(
-      buildWhatsAppUrl([item()], 100, 0, {
-        customerName: "Ana",
-        orderNumber: 1,
-        deliveryType: "PICKUP",
-        scheduledTime: "21:30",
-      })
+  it("sends the order to the configured number, digits only", () => {
+    const url = buildWhatsAppUrl(
+      [item()],
+      100,
+      0,
+      { customerName: "Ana", orderNumber: 1, deliveryType: "PICKUP" },
+      "Maade",
+      "+54 9 11 5555-0000"
     );
 
-    expect(message).toContain("Horario: 21:30");
+    expect(url.startsWith("https://wa.me/5491155550000?text=")).toBe(true);
   });
 
   it("includes the payment method when the customer picked one", () => {

@@ -9,7 +9,6 @@ export interface CheckoutData {
   address?: string;
   phone?: string;
   paymentMethod?: string;
-  scheduledTime?: string;
 }
 
 function formatCartItem(item: CartItem): string {
@@ -22,7 +21,8 @@ export function buildWhatsAppUrl(
   total: number,
   discount: number,
   checkout: CheckoutData,
-  siteName: string = RESTAURANT.name
+  siteName: string = RESTAURANT.name,
+  whatsappNumber: string = RESTAURANT.whatsappNumber
 ): string {
   const itemLines = items.map(formatCartItem).join("\n");
 
@@ -53,10 +53,6 @@ export function buildWhatsAppUrl(
     if (checkout.phone) lines.push(`Teléfono: ${checkout.phone}`);
   }
 
-  if (checkout.scheduledTime) {
-    lines.push(`Horario: ${checkout.scheduledTime}`);
-  }
-
   lines.push("");
   lines.push("• Detalle del pedido");
   lines.push("");
@@ -75,5 +71,5 @@ export function buildWhatsAppUrl(
 
   const message = lines.join("\n");
   const encoded = encodeURIComponent(message);
-  return `https://wa.me/${RESTAURANT.whatsappNumber}?text=${encoded}`;
+  return `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encoded}`;
 }
