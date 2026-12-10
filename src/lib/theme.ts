@@ -11,7 +11,7 @@
  * Pure and dependency-free: it runs on the server for the layout and in the
  * browser for the settings preview.
  */
-import { DEFAULT_BRAND, SITE_NAME_MAX_LENGTH, SITE_NAME_PATTERN } from "@/constants/site-settings";
+import { DEFAULT_BRAND, SITE_NAME_MAX_LENGTH, SITE_NAME_PATTERN, TAGLINE_MAX_LENGTH } from "@/constants/site-settings";
 import { FONT_KEYS, type FontKey } from "@/constants/fonts";
 import { STORED_IMAGE_URL_PATTERN } from "@/constants/upload";
 import type { Brand, SiteSettings } from "@/types/site-settings";
@@ -190,13 +190,20 @@ export function themeWarnings({ primaryColor, accentColor, backgroundColor }: Br
 type BrandSource = Pick<
   SiteSettings,
   "logoUrl" | "faviconUrl" | "primaryColor" | "accentColor" | "backgroundColor"
-> & { fontKey: string | null; siteName?: string | null };
+> & { fontKey: string | null; siteName?: string | null; tagline?: string | null };
 
 const validName = (value: string | null) => {
   const name = value?.trim() ?? "";
   return name && name.length <= SITE_NAME_MAX_LENGTH && SITE_NAME_PATTERN.test(name)
     ? name
     : DEFAULT_BRAND.siteName;
+};
+
+const validTagline = (value: string | null) => {
+  const text = value?.trim() ?? "";
+  return text && text.length <= TAGLINE_MAX_LENGTH && SITE_NAME_PATTERN.test(text)
+    ? text
+    : DEFAULT_BRAND.tagline;
 };
 
 const validColor = (value: string | null, fallback: string) =>
@@ -217,6 +224,7 @@ export function resolveBrand(settings: BrandSource | null): Brand {
 
   return {
     siteName: validName(settings?.siteName ?? null),
+    tagline: validTagline(settings?.tagline ?? null),
     logoUrl: validImage(settings?.logoUrl ?? null, DEFAULT_BRAND.logoUrl),
     faviconUrl: validImage(settings?.faviconUrl ?? null, DEFAULT_BRAND.faviconUrl),
     primaryColor: validColor(settings?.primaryColor ?? null, DEFAULT_BRAND.primaryColor),

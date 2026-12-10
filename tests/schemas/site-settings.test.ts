@@ -47,6 +47,7 @@ describe("updateSiteSettingsSchema", () => {
       backgroundColor: null,
       fontKey: null,
       siteName: null,
+      tagline: null,
     };
     expect(updateSiteSettingsSchema.parse(all)).toEqual(all);
   });
@@ -58,6 +59,14 @@ describe("updateSiteSettingsSchema", () => {
     expect(updateSiteSettingsSchema.safeParse({ siteName: "Ma\nade" }).success).toBe(false);
     expect(updateSiteSettingsSchema.safeParse({ siteName: "x".repeat(41) }).success).toBe(false);
     expect(updateSiteSettingsSchema.safeParse({ siteName: "x".repeat(40) }).success).toBe(true);
+  });
+
+  it("trims the tagline and rejects blank, multi-line or overlong ones", () => {
+    expect(updateSiteSettingsSchema.parse({ tagline: "  Café " })).toEqual({ tagline: "Café" });
+    expect(updateSiteSettingsSchema.safeParse({ tagline: "  " }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ tagline: "a\nb" }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ tagline: "x".repeat(31) }).success).toBe(false);
+    expect(updateSiteSettingsSchema.safeParse({ tagline: "x".repeat(30) }).success).toBe(true);
   });
 
   it("accepts a stored image whose URL and key belong together", () => {

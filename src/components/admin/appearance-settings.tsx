@@ -15,7 +15,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { FONTS } from "@/lib/fonts";
 import { deriveTheme, themeWarnings, type BrandColors } from "@/lib/theme";
 import { FONT_OPTIONS, type FontKey } from "@/constants/fonts";
-import { DEFAULT_BRAND, SITE_NAME_MAX_LENGTH } from "@/constants/site-settings";
+import { DEFAULT_BRAND, SITE_NAME_MAX_LENGTH, TAGLINE_MAX_LENGTH } from "@/constants/site-settings";
 import { ERROR_MESSAGES } from "@/constants/error";
 import { SUCCESS_MESSAGES } from "@/constants/success";
 import type { ApiResponse, SiteSettings } from "@/types";
@@ -47,6 +47,7 @@ export default function AppearanceSettings() {
 
   const [colors, setColors] = useState<BrandColors>(DEFAULT_COLORS);
   const [siteName, setSiteName] = useState<string>(DEFAULT_BRAND.siteName);
+  const [tagline, setTagline] = useState<string>(DEFAULT_BRAND.tagline);
   const [fontKey, setFontKey] = useState<FontKey>(DEFAULT_BRAND.fontKey);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -66,6 +67,7 @@ export default function AppearanceSettings() {
           backgroundColor: s.backgroundColor ?? DEFAULT_COLORS.backgroundColor,
         });
         setSiteName(s.siteName ?? DEFAULT_BRAND.siteName);
+        setTagline(s.tagline ?? DEFAULT_BRAND.tagline);
         setFontKey(s.fontKey ?? DEFAULT_BRAND.fontKey);
         resetLogo(s.logoUrl, s.logoPublicId);
         resetFavicon(s.faviconUrl, s.faviconPublicId);
@@ -80,6 +82,7 @@ export default function AppearanceSettings() {
 
   const colorsValid = COLOR_FIELDS.every(({ key }) => HEX_COLOR.test(colors[key]));
   const trimmedName = siteName.trim();
+  const trimmedTagline = tagline.trim();
 
   const previewColors = useMemo<BrandColors>(
     () =>
@@ -137,6 +140,8 @@ export default function AppearanceSettings() {
         accentColor: orNull(colors.accentColor, DEFAULT_COLORS.accentColor),
         backgroundColor: orNull(colors.backgroundColor, DEFAULT_COLORS.backgroundColor),
         siteName: trimmedName === DEFAULT_BRAND.siteName ? null : trimmedName,
+        tagline:
+          !trimmedTagline || trimmedTagline === DEFAULT_BRAND.tagline ? null : trimmedTagline,
         fontKey: fontKey === DEFAULT_BRAND.fontKey ? null : fontKey,
         logoUrl: logo.url,
         logoPublicId: logo.publicId,
@@ -148,7 +153,7 @@ export default function AppearanceSettings() {
   }
 
   async function handleRestore() {
-    if (!confirm("¿Volver al nombre, el logo, los colores y la fuente originales?")) return;
+    if (!confirm("¿Volver al nombre, el slogan, el logo, los colores y la fuente originales?")) return;
 
     logo.clearImage();
     favicon.clearImage();
@@ -158,6 +163,7 @@ export default function AppearanceSettings() {
         accentColor: null,
         backgroundColor: null,
         siteName: null,
+        tagline: null,
         fontKey: null,
         logoUrl: null,
         logoPublicId: null,
@@ -169,6 +175,7 @@ export default function AppearanceSettings() {
     if (restored) {
       setColors(DEFAULT_COLORS);
       setSiteName(DEFAULT_BRAND.siteName);
+      setTagline(DEFAULT_BRAND.tagline);
       setFontKey(DEFAULT_BRAND.fontKey);
     }
   }
@@ -205,6 +212,19 @@ export default function AppearanceSettings() {
             />
             <span className="text-xs text-muted-foreground">
               Se muestra en la barra superior, el panel, la pestaña del navegador y el mensaje de WhatsApp.
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="site-tagline">Slogan</Label>
+            <Input
+              id="site-tagline"
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              maxLength={TAGLINE_MAX_LENGTH}
+            />
+            <span className="text-xs text-muted-foreground">
+              Va debajo del nombre en la barra superior. Si lo dejás vacío, se usa el original.
             </span>
           </div>
 
@@ -311,7 +331,7 @@ export default function AppearanceSettings() {
                     {trimmedName || DEFAULT_BRAND.siteName}
                   </span>
                   <span className="mt-1 text-[0.6875rem] tracking-[0.18em] text-gold uppercase">
-                    Hecho por nosotros
+                    {trimmedTagline || DEFAULT_BRAND.tagline}
                   </span>
                 </div>
               </div>

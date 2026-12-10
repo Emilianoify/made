@@ -5,7 +5,11 @@ import {
   STORED_IMAGE_URL_PATTERN,
   UPLOAD_URL_PREFIX,
 } from "@/constants/upload";
-import { SITE_NAME_MAX_LENGTH, SITE_NAME_PATTERN } from "@/constants/site-settings";
+import {
+  SITE_NAME_MAX_LENGTH,
+  SITE_NAME_PATTERN,
+  TAGLINE_MAX_LENGTH,
+} from "@/constants/site-settings";
 
 /**
  * Strict `#rrggbb`. These values end up inside the page's styles, so nothing
@@ -24,6 +28,15 @@ const siteName = z
   .min(1, "El nombre no puede estar vacío")
   .max(SITE_NAME_MAX_LENGTH, `El nombre puede tener hasta ${SITE_NAME_MAX_LENGTH} caracteres`)
   .regex(SITE_NAME_PATTERN, "El nombre no puede tener saltos de línea")
+  .nullable()
+  .optional();
+
+const tagline = z
+  .string()
+  .trim()
+  .min(1, "El slogan no puede estar vacío")
+  .max(TAGLINE_MAX_LENGTH, `El slogan puede tener hasta ${TAGLINE_MAX_LENGTH} caracteres`)
+  .regex(SITE_NAME_PATTERN, "El slogan no puede tener saltos de línea")
   .nullable()
   .optional();
 
@@ -53,6 +66,7 @@ function imagePairMatches(url: string | null | undefined, key: string | null | u
 export const updateSiteSettingsSchema = z
   .object({
     siteName,
+    tagline,
     logoUrl: imageUrl,
     logoPublicId: imageKey,
     faviconUrl: imageUrl,

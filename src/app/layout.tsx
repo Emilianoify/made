@@ -35,7 +35,7 @@ export default async function RootLayout({
       style={themeOverrides(brand) as CSSProperties}
     >
       <body className="min-h-full flex flex-col " suppressHydrationWarning>
-        <BrandProvider logoUrl={brand.logoUrl} siteName={brand.siteName}>{children}</BrandProvider>
+        <BrandProvider logoUrl={brand.logoUrl} siteName={brand.siteName} tagline={brand.tagline}>{children}</BrandProvider>
         <Toaster position="bottom-center" />
       </body>
     </html>

@@ -10,6 +10,9 @@ export const SITE_SETTINGS_TAG = "site-settings";
 /** Longest site name the navbar and sidebar can still show on one line. */
 export const SITE_NAME_MAX_LENGTH = 40;
 
+/** Longest tagline the navbar can still show on one line (it is uppercase and letter-spaced). */
+export const TAGLINE_MAX_LENGTH = 30;
+
 /** Printable text only: the name is shown on one line and in the tab title. */
 export const SITE_NAME_PATTERN = /^[^\p{Cc}]+$/u;
 
@@ -20,6 +23,7 @@ export const SITE_NAME_PATTERN = /^[^\p{Cc}]+$/u;
  */
 export const DEFAULT_BRAND = {
   siteName: RESTAURANT.name,
+  tagline: "Hecho por nosotros",
   logoUrl: RESTAURANT.logo,
   faviconUrl: "/favicon.ico",
   primaryColor: "#2b2118",

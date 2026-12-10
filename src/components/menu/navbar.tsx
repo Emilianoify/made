@@ -2,7 +2,7 @@
 
 import { ShoppingCart } from "lucide-react";
 import Image from "next/image";
-import { useBrandLogo, useBrandName } from "@/components/brand-provider";
+import { useBrandLogo, useBrandName, useBrandTagline } from "@/components/brand-provider";
 
 interface NavbarProps {
   totalItems: number;
@@ -12,6 +12,7 @@ interface NavbarProps {
 export default function Navbar({ totalItems, onCartOpen }: NavbarProps) {
   const logoUrl = useBrandLogo();
   const siteName = useBrandName();
+  const tagline = useBrandTagline();
   return (
     <nav className="w-full border-b-4 border-gold bg-primary">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -30,7 +31,7 @@ export default function Navbar({ totalItems, onCartOpen }: NavbarProps) {
             </span>
             {/* The tagline is on the mark itself; saying it out loud costs a line and buys the whole tone. */}
             <span className="mt-1 text-[0.6875rem] tracking-[0.18em] text-gold uppercase">
-              Hecho por nosotros
+              {tagline}
             </span>
           </div>
         </div>

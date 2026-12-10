@@ -145,8 +145,9 @@ describe("resolveBrand", () => {
         backgroundColor: null,
         fontKey: "lora",
         siteName: "Maade",
+        tagline: "Café de autor",
       })
-    ).toEqual({ ...DEFAULT_BRAND, siteName: "Maade", logoUrl: "/uploads/0b6c8e0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e.webp", primaryColor: "#1e3a5f", fontKey: "lora" });
+    ).toEqual({ ...DEFAULT_BRAND, siteName: "Maade", tagline: "Café de autor", logoUrl: "/uploads/0b6c8e0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e.webp", primaryColor: "#1e3a5f", fontKey: "lora" });
   });
 
   it("ignores a stored value that is no longer valid", () => {
@@ -159,6 +160,7 @@ describe("resolveBrand", () => {
         backgroundColor: null,
         fontKey: "removed-font",
         siteName: "  ",
+        tagline: "x".repeat(31),
       })
     ).toEqual(DEFAULT_BRAND);
   });

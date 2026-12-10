@@ -164,6 +164,7 @@ model SiteSettings {
   backgroundColor String?
   fontKey         String?
   siteName        String?
+  tagline         String?
   updatedAt       DateTime @updatedAt
 
   @@map("site_settings")

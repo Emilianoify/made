@@ -33,6 +33,7 @@ const STORED = {
   backgroundColor: null,
   fontKey: null,
   siteName: "Maade",
+  tagline: "Café de autor",
   updatedAt: new Date("2026-12-01T00:00:00.000Z"),
 };
 
@@ -71,6 +72,7 @@ describe("GET /api/settings", () => {
         backgroundColor: null,
         fontKey: null,
         siteName: "Maade",
+        tagline: "Café de autor",
         updatedAt: "2026-12-01T00:00:00.000Z",
       },
     });
@@ -90,6 +92,7 @@ describe("GET /api/settings", () => {
       backgroundColor: null,
       fontKey: null,
       siteName: null,
+      tagline: null,
       updatedAt: null,
     });
   });
@@ -143,6 +146,17 @@ describe("PATCH /api/settings", () => {
 
     mocks.upsertSiteSettings.mockClear();
     const blank = await patch({ siteName: "   " });
+    expect(blank.status).toBe(400);
+    expect(mocks.upsertSiteSettings).not.toHaveBeenCalled();
+  });
+
+  it("persists a trimmed tagline and rejects a blank one", async () => {
+    const res = await patch({ tagline: "  Café de autor " });
+    expect(res.status).toBe(200);
+    expect(mocks.upsertSiteSettings).toHaveBeenCalledWith({ tagline: "Café de autor" });
+
+    mocks.upsertSiteSettings.mockClear();
+    const blank = await patch({ tagline: "  " });
     expect(blank.status).toBe(400);
     expect(mocks.upsertSiteSettings).not.toHaveBeenCalled();
   });
